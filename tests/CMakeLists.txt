@@ -1,0 +1,7 @@
+add_executable(qstep_smoke smoke.cpp)
+target_link_libraries(qstep_smoke PRIVATE qstep::qstep)
+set_target_properties(qstep_smoke PROPERTIES CXX_EXTENSIONS OFF)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(qstep_smoke PRIVATE -Wall -Wextra -Wpedantic -fno-exceptions -fno-rtti)
+endif()
+add_test(NAME qstep_smoke COMMAND qstep_smoke)

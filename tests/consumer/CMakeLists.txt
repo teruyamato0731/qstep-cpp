@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.21)
+project(qstep_consumer LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_EXTENSIONS OFF)
+option(BUILD_TESTING "Enable parent tests" ON)
+add_subdirectory(../.. qstep)
+
+if(TARGET qstep_smoke OR NOT CMAKE_CXX_STANDARD EQUAL 17)
+  message(FATAL_ERROR "qstep changed the parent build configuration")
+endif()
+foreach(property IN ITEMS INTERFACE_COMPILE_OPTIONS INTERFACE_COMPILE_DEFINITIONS INTERFACE_LINK_LIBRARIES)
+  get_target_property(value qstep ${property})
+  if(value)
+    message(FATAL_ERROR "Unexpected qstep usage requirement: ${property}=${value}")
+  endif()
+endforeach()
+
+add_executable(consumer main.cpp)
+target_link_libraries(consumer PRIVATE qstep::qstep)

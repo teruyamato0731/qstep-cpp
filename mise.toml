@@ -1,0 +1,13 @@
+[tasks.configure]
+description = "Configure the development build"
+run = 'cmake -S . -B "${QSTEP_BUILD_DIR:-build}" -DBUILD_TESTING=ON'
+
+[tasks.build]
+description = "Build the project"
+depends = ["configure"]
+run = 'cmake --build "${QSTEP_BUILD_DIR:-build}" --parallel'
+
+[tasks.test]
+description = "Run the smoke test"
+depends = ["build"]
+run = 'ctest --test-dir "${QSTEP_BUILD_DIR:-build}" --output-on-failure'
