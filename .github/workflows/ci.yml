@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: g++-15
+            package: g++-15
+          - compiler: clang++-22
+            package: clang-22 g++-15
+    env:
+      CXX: ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ${{ matrix.package }}
+      - uses: jdx/mise-action@v5
+      - name: Versions
+        run: |
+          "$CXX" --version
+          cmake --version
+          mise --version
+      - name: Build and test
+        run: |
+          mise run test
+          ctest --test-dir build --verbose
+      - name: Check standalone consumer
+        run: |
+          cmake -S tests/consumer -B build/consumer
+          cmake --build build/consumer --parallel

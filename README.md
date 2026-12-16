@@ -1,2 +1,38 @@
 # qstep-cpp
 A small C++23 library for safe and predictable scalar quantization in embedded systems and robotics.
+
+## Development status
+
+The development infrastructure is available; quantization functionality is not implemented yet.
+
+## Build and test
+
+Requirements: CMake 3.21 or newer and a C++23 compiler with standard library support for `std::expected` (GCC or Clang).
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+Alternatively, with [mise](https://mise.jdx.dev/) installed and a suitable compiler on your PATH:
+
+```sh
+mise run setup
+mise run test
+```
+
+Select another compiler using `CXX` and a fresh build directory (for mise, set `QSTEP_BUILD_DIR`).
+
+The header-only CMake target is `qstep::qstep` and the umbrella header is `<qstep/qstep.hpp>`. When included via `add_subdirectory`, qstep does not add its own tests to the parent project.
+
+To check the standalone consumer:
+
+```sh
+cmake -S tests/consumer -B build/consumer
+cmake --build build/consumer --parallel
+```
+
+## License
+
+MIT (see [LICENSE](LICENSE)).
