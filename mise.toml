@@ -1,10 +1,3 @@
-[tools]
-cmake = "3.31.6"
-
-[tasks.setup]
-description = "Install managed tools (provide a C++23 compiler separately)"
-run = "mise install"
-
 [tasks.configure]
 description = "Configure the development build"
 run = 'cmake -S . -B "${QSTEP_BUILD_DIR:-build}" -DBUILD_TESTING=ON'

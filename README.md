@@ -15,10 +15,9 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-Alternatively, with [mise](https://mise.jdx.dev/) installed and a suitable compiler on your PATH:
+Alternatively, with [mise](https://mise.jdx.dev/) installed and CMake and a suitable compiler on your PATH:
 
 ```sh
-mise run setup
 mise run test
 ```
 
