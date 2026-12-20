@@ -1,6 +1,5 @@
-#include <qstep/qstep.hpp>
-
 #include <cstdint>
+#include <qstep/qstep.hpp>
 
 static_assert(__cplusplus > 202002L);
 constexpr auto config = qstep::make_q<std::int16_t>(8);
