@@ -34,6 +34,17 @@ cmake -S tests/consumer -B build/consumer
 cmake --build build/consumer --parallel
 ```
 
+## Formatting
+
+Use clang-format 22 with the repository's `.clang-format`:
+
+```sh
+mise run format
+mise run format:check
+```
+
+CI checks formatting and can suggest fixes on pull requests from the same repository.
+
 ## License
 
 MIT (see [LICENSE](LICENSE)).
