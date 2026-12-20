@@ -9,6 +9,8 @@ The development infrastructure is available; quantization functionality is not i
 
 Requirements: CMake 3.21 or newer and a C++23 compiler with standard library support for `std::expected` (GCC or Clang).
 
+Tests use GoogleTest 1.17.0 or newer. If no suitable installation is available, CMake downloads the pinned 1.17.0 archive. GoogleTest is not a library dependency and is not needed when consuming `qstep::qstep` or building with `BUILD_TESTING=OFF`.
+
 ```sh
 cmake -S . -B build -DBUILD_TESTING=ON
 cmake --build build --parallel
