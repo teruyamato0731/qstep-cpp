@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <concepts>
 #include <cstdint>
 #include <expected>
@@ -53,36 +55,22 @@ template<class X, class R>
 concept real_input = std::same_as<X, R> ||
     (std::same_as<R, double> && std::same_as<X, float>);
 
-template<class R>
-constexpr bool finite(R x) noexcept {
-  return x >= -std::numeric_limits<R>::max() &&
-         x <= std::numeric_limits<R>::max();
-}
-
 template<class Rep>
 using work_int = std::conditional_t<(sizeof(Rep) <= 2), std::int32_t, std::int64_t>;
 
 template<class Rep, class Real>
-constexpr std::expected<Rep, error> round_to_code(Real z, work_int<Rep> base,
-                                                   Rep lo, Rep hi) noexcept {
+constexpr std::expected<Rep, error> round_q_to_code(Real coordinate, Rep lo, Rep hi) noexcept {
   using I = work_int<Rep>;
-  // This guard precedes every floating-point-to-integer conversion.
-  constexpr Real limit = sizeof(Rep) <= 2 ? Real(131072) : Real(8589934592.0);
-  if (!(z >= -limit && z <= limit)) {
+  constexpr int code_bits = sizeof(Rep) <= sizeof(std::uint16_t)
+                                ? std::numeric_limits<std::uint16_t>::digits
+                                : std::numeric_limits<std::uint32_t>::digits;
+  // Twice the full unsigned code space: exact in Real and safely within I.
+  constexpr Real coordinate_limit = static_cast<Real>(std::uint64_t{2} << code_bits);
+  if (!(coordinate >= -coordinate_limit && coordinate <= coordinate_limit)) {
     return std::unexpected(error::numeric_failure);
   }
-  const I t = static_cast<I>(z);
-  I q = base + t;
-  const Real rem = z - static_cast<Real>(t);
-  if (rem > Real(0.5) || (rem == Real(0.5) && q >= 0)) {
-    ++q;
-  } else if (rem < Real(-0.5) || (rem == Real(-0.5) && q <= 0)) {
-    --q;
-  }
-  const I low = static_cast<I>(lo);
-  const I high = static_cast<I>(hi);
-  q = q < low ? low : (q > high ? high : q);
-  return static_cast<Rep>(q);
+  const I rounded = static_cast<I>(std::round(coordinate));
+  return static_cast<Rep>(std::clamp(rounded, static_cast<I>(lo), static_cast<I>(hi)));
 }
 }  // namespace detail
 
@@ -129,7 +117,7 @@ class quantizer<Rep, Real, method::q_format> {
     if (q == codes_.min) return low_;
     if (q == codes_.max) return high_;
     const Real value = static_cast<Real>(q) * step_;
-    if (!detail::finite(value)) {
+    if (!std::isfinite(value)) {
       return std::unexpected(error::numeric_failure);
     }
     return value;
@@ -151,7 +139,7 @@ class quantizer<Rep, Real, method::q_format> {
       : codes_(codes), step_(step), inv_(inv), low_(low), high_(high) {}
 
   [[nodiscard]] constexpr std::expected<Rep, error> encode(Real x, bool saturated) const noexcept {
-    if (!detail::finite(x)) return std::unexpected(error::non_finite);
+    if (!std::isfinite(x)) return std::unexpected(error::non_finite);
     if (x < low_) {
       if (saturated) return codes_.min;
       return std::unexpected(error::out_of_range);
@@ -164,7 +152,7 @@ class quantizer<Rep, Real, method::q_format> {
     if (x == high_) return codes_.max;
     // The decoded endpoints are exact powers-of-two scalings of the codes.
     // For x strictly between them, x * inv_ is within the accepted code range.
-    return detail::round_to_code<Rep>(x * inv_, 0, codes_.min, codes_.max);
+    return detail::round_q_to_code<Rep>(x * inv_, codes_.min, codes_.max);
   }
 
   code_range<Rep> codes_;
@@ -204,8 +192,8 @@ template<class Rep, class Real, detail::integer_input F>
   }
   const Real low = static_cast<Real>(codes.min) * step;
   const Real high = static_cast<Real>(codes.max) * step;
-  if (!(step > Real(0) && detail::finite(step) && detail::finite(inv) &&
-        detail::finite(low) && detail::finite(high) && low < high)) {
+  if (!(step > Real(0) && std::isfinite(step) && std::isfinite(inv) &&
+        std::isfinite(low) && std::isfinite(high) && low < high)) {
     return std::unexpected(error::unsupported_grid);
   }
   return quantizer<Rep, Real, method::q_format>{codes, step, inv, low, high};

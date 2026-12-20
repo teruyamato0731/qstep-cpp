@@ -125,7 +125,8 @@ void all_codes(int f) {
 
 
 // Runtime independent reference: the input Real value is exact in long double
-// on the tested IEEE x86_64 platforms. ldexp and round do not use the Q kernel.
+// on the tested IEEE x86_64 platforms. Use ldexp and a magnitude-based
+// reference so this check is independent of the implementation's rounding.
 template<class Rep, class Real>
 void reference_samples(int f, std::uint64_t seed, code_range<Rep> codes = {}) {
   auto made = make_q<Rep, Real>(f, codes);
@@ -162,7 +163,9 @@ void reference_samples(int f, std::uint64_t seed, code_range<Rep> codes = {}) {
     } else {
       CHECK(actual && sat && *actual == *sat);
       const long double ideal = std::ldexp(static_cast<long double>(x), f);
-      const long double rounded = std::round(ideal);
+      const long double magnitude = std::fabs(ideal);
+      const long double whole = std::floor(magnitude);
+      const long double rounded = std::copysign(whole + (magnitude - whole >= 0.5L), ideal);
       const long double limited =
           rounded < static_cast<long double>(codes.min)
               ? static_cast<long double>(codes.min)
