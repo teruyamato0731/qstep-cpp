@@ -1,9 +1,30 @@
 # qstep-cpp
+
 A small C++23 library for safe and predictable scalar quantization in embedded systems and robotics.
 
 ## Development status
 
-The development infrastructure is available; quantization functionality is not implemented yet.
+The Q-format quantizer and its shared numeric safety utilities are implemented. Scaled, range, and dynamic quantizers are planned but **not yet available**.
+
+## Q-format example
+
+```cpp
+#include <qstep/qstep.hpp>
+#include <cstdint>
+
+const auto config = qstep::make_q<std::int16_t>(8);
+if (config) {
+  const auto code = config->quantize(1.5f);  // 384
+  if (code) {
+    const auto value = config->dequantize(*code);  // 1.5f
+    // Check the expected result before use.
+  }
+}
+```
+
+`make_q<Rep, Real = float>(F, code_range<Rep> = {})` creates a quantizer with no setters for a nonnegative fractional bit count. It returns `std::expected` and rejects invalid code ranges and unsupported grids. `quantize()` uses a closed decoded endpoint interval and half-away-from-zero rounding. `quantize_saturated()` clamps **finite** out-of-range values; NaN and infinities remain errors. `dequantize()` rejects invalid integer codes before narrowing. All operations are `constexpr` and do not require dynamic allocation, exceptions, or RTTI.
+
+Supported code representations: signed/unsigned 8-, 16-, and 32-bit standard fixed-width integers. Supported real types: IEEE binary32 (`float`) and binary64 (`double`). The grid must fit the real type's exact integer precision and its configured exponent limit. Use the default round-to-nearest-even floating-point environment with gradual underflow. Fast-math and flush-to-zero modes are outside the numerical contract.
 
 ## Build and test
 
