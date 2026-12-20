@@ -11,3 +11,9 @@ run = 'cmake --build "${QSTEP_BUILD_DIR:-build}" --parallel'
 description = "Run the smoke test"
 depends = ["build"]
 run = 'ctest --test-dir "${QSTEP_BUILD_DIR:-build}" --output-on-failure'
+
+[tasks.format]
+run = '''find include tests -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format-22 -i {} +'''
+
+[tasks."format:check"]
+run = '''find include tests -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format-22 --dry-run --Werror {} +'''
