@@ -4,8 +4,10 @@
 #include <cstdlib>
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 #include <limits>
 #include <type_traits>
+#include <utility>
 
 using namespace qstep;
 
@@ -28,6 +30,11 @@ static_assert(!q_rep_supported<std::uint64_t>);
 static_assert(!q_rep_supported<char>);
 static_assert(!q_rep_supported<bool>);
 static_assert(!q_rep_supported<long double>);
+
+template<class T>
+concept q_real_supported = requires { typename quantizer<std::int16_t, T, method::q_format>; };
+static_assert(q_real_supported<float> && q_real_supported<double>);
+static_assert(!q_real_supported<long double> && !q_real_supported<int>);
 
 template<class T>
 concept accepts_q_float = requires(T x) { std::declval<quantizer<std::int16_t, float, method::q_format>>().quantize(x); };
@@ -120,10 +127,15 @@ void all_codes(int f) {
 // Runtime independent reference: the input Real value is exact in long double
 // on the tested IEEE x86_64 platforms. ldexp and round do not use the Q kernel.
 template<class Rep, class Real>
-void reference_samples(int f, std::uint64_t seed) {
-  auto made = make_q<Rep, Real>(f);
+void reference_samples(int f, std::uint64_t seed, code_range<Rep> codes = {}) {
+  auto made = make_q<Rep, Real>(f, codes);
   CHECK(made);
   const auto q = *made;
+  const Real low = std::ldexp(static_cast<Real>(codes.min), -f);
+  const Real high = std::ldexp(static_cast<Real>(codes.max), -f);
+  CHECK(q.code_min() == codes.min && q.code_max() == codes.max);
+  CHECK(q.value_min() == low && q.value_max() == high);
+  CHECK(q.resolution() == std::ldexp(Real{1}, -f));
   auto next = [&seed] {
     seed ^= seed << 13;
     seed ^= seed >> 7;
@@ -144,28 +156,28 @@ void reference_samples(int f, std::uint64_t seed) {
     }
     const auto actual = q.quantize(x);
     const auto sat = q.quantize_saturated(x);
-    if (x < q.value_min() || x > q.value_max()) {
+    if (x < low || x > high) {
       CHECK(!actual && actual.error() == error::out_of_range);
-      CHECK(sat && *sat == (x < q.value_min() ? q.code_min() : q.code_max()));
+      CHECK(sat && *sat == (x < low ? codes.min : codes.max));
     } else {
       CHECK(actual && sat && *actual == *sat);
       const long double ideal = std::ldexp(static_cast<long double>(x), f);
       const long double rounded = std::round(ideal);
       const long double limited =
-          rounded < static_cast<long double>(q.code_min())
-              ? static_cast<long double>(q.code_min())
-              : (rounded > static_cast<long double>(q.code_max())
-                     ? static_cast<long double>(q.code_max()) : rounded);
+          rounded < static_cast<long double>(codes.min)
+              ? static_cast<long double>(codes.min)
+              : (rounded > static_cast<long double>(codes.max)
+                     ? static_cast<long double>(codes.max) : rounded);
       CHECK(static_cast<std::int64_t>(*actual) == static_cast<std::int64_t>(limited));
     }
   }
   // Adjacent values around each endpoint must classify consistently.
-  for (Real endpoint : {q.value_min(), q.value_max()}) {
+  for (Real endpoint : {low, high}) {
     const Real below = std::nextafter(endpoint, -std::numeric_limits<Real>::infinity());
     const Real above = std::nextafter(endpoint, std::numeric_limits<Real>::infinity());
     for (Real x : {below, endpoint, above}) {
       const auto a = q.quantize(x);
-      if (x < q.value_min() || x > q.value_max()) {
+      if (x < low || x > high) {
         CHECK(!a && a.error() == error::out_of_range);
       } else {
         CHECK(a.has_value());
@@ -196,7 +208,28 @@ void sampled_32bit_roundtrip() {
   }
 }
 
+template<class Real>
+void extreme_grid_midpoints() {
+  const int f = std::numeric_limits<Real>::max_exponent - 1;
+  // +/- 2^-f are subnormal; classification must retain their adjacent values.
+  const auto q = make_q<std::int8_t, Real>(f, {-2, 2});
+  CHECK(q);
+  const Real step = std::ldexp(Real{1}, -f);
+  const Real midpoint = std::ldexp(Real{1}, -f - 1);
+  for (const int sign : {-1, 1}) {
+    const Real tie = static_cast<Real>(sign) * midpoint;
+    const Real toward_zero = std::nextafter(tie, Real{0});
+    const Real away_from_zero = std::nextafter(tie, static_cast<Real>(sign) * step);
+    CHECK(q->quantize(toward_zero).value() == 0);
+    CHECK(q->quantize(tie).value() == sign);
+    CHECK(q->quantize(away_from_zero).value() == sign);
+    CHECK(q->dequantize(sign).value() == static_cast<Real>(sign) * step);
+  }
+}
+
 int main() {
+  extreme_grid_midpoints<float>();
+  extreme_grid_midpoints<double>();
   all_codes<std::int8_t>(0);
   all_codes<std::uint8_t>(7);
   all_codes<std::int16_t>(8);
@@ -207,6 +240,7 @@ int main() {
   reference_samples<std::uint16_t, float>(16, 0x502205);
   reference_samples<std::int32_t, double>(0, 0x502206);
   reference_samples<std::uint32_t, double>(1023, 0x502207);
+  reference_samples<std::int32_t, float>(16, 0x502208, {-16777216, 16777216});
   sampled_32bit_roundtrip();
   auto cfg = make_q<std::int16_t>(4);
   CHECK(cfg);

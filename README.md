@@ -22,9 +22,9 @@ if (config) {
 }
 ```
 
-`make_q<Rep, Real = float>(F, code_range<Rep> = {})` creates an immutable quantizer for a nonnegative fractional bit count. It returns `std::expected` and rejects invalid code ranges and unsupported grids. `quantize()` uses a closed decoded endpoint interval and half-away-from-zero rounding. `quantize_saturated()` clamps **finite** out-of-range values; NaN and infinities remain errors. `dequantize()` rejects invalid integer codes before narrowing. All operations are `constexpr` and do not require dynamic allocation, exceptions, or RTTI.
+`make_q<Rep, Real = float>(F, code_range<Rep> = {})` creates a quantizer with no setters for a nonnegative fractional bit count. It returns `std::expected` and rejects invalid code ranges and unsupported grids. `quantize()` uses a closed decoded endpoint interval and half-away-from-zero rounding. `quantize_saturated()` clamps **finite** out-of-range values; NaN and infinities remain errors. `dequantize()` rejects invalid integer codes before narrowing. All operations are `constexpr` and do not require dynamic allocation, exceptions, or RTTI.
 
-Supported code representations: signed/unsigned 8-, 16-, and 32-bit standard fixed-width integers. Supported real types: IEEE `float` and `double`. The grid must fit the real type's exact integer precision and its configured exponent limit. See the tests and API constraints for details.
+Supported code representations: signed/unsigned 8-, 16-, and 32-bit standard fixed-width integers. Supported real types: IEEE binary32 (`float`) and binary64 (`double`). The grid must fit the real type's exact integer precision and its configured exponent limit. Use the default round-to-nearest-even floating-point environment with gradual underflow. Fast-math and flush-to-zero modes are outside the numerical contract.
 
 ## Build and test
 

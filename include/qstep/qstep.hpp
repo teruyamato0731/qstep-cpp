@@ -35,8 +35,13 @@ concept supported_rep =
 
 template<class T>
 concept supported_real =
-    (std::same_as<T, float> || std::same_as<T, double>) &&
-    std::numeric_limits<T>::is_iec559 && std::numeric_limits<T>::radix == 2;
+    std::numeric_limits<T>::is_iec559 && std::numeric_limits<T>::radix == 2 &&
+    ((std::same_as<T, float> && std::numeric_limits<T>::digits == 24 &&
+      std::numeric_limits<T>::min_exponent == -125 &&
+      std::numeric_limits<T>::max_exponent == 128) ||
+     (std::same_as<T, double> && std::numeric_limits<T>::digits == 53 &&
+      std::numeric_limits<T>::min_exponent == -1021 &&
+      std::numeric_limits<T>::max_exponent == 1024));
 
 template<class T>
 concept integer_input = std::integral<T> && sizeof(T) <= sizeof(std::uint64_t) &&
@@ -157,6 +162,8 @@ class quantizer<Rep, Real, method::q_format> {
     }
     if (x == low_) return codes_.min;
     if (x == high_) return codes_.max;
+    // The decoded endpoints are exact powers-of-two scalings of the codes.
+    // For x strictly between them, x * inv_ is within the accepted code range.
     return detail::round_to_code<Rep>(x * inv_, 0, codes_.min, codes_.max);
   }
 
