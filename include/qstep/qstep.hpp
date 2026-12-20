@@ -69,7 +69,15 @@ constexpr std::expected<Rep, error> round_q_to_code(Real coordinate, Rep lo, Rep
   if (!(coordinate >= -coordinate_limit && coordinate <= coordinate_limit)) {
     return std::unexpected(error::numeric_failure);
   }
-  const I rounded = static_cast<I>(std::round(coordinate));
+  // Q coordinates are already measured from zero. Keep this constexpr
+  // on Clang/libstdc++ combinations that cannot constant-evaluate std::round.
+  I rounded = static_cast<I>(coordinate);
+  const Real fraction = coordinate - static_cast<Real>(rounded);
+  if (fraction >= Real(0.5)) {
+    ++rounded;
+  } else if (fraction <= Real(-0.5)) {
+    --rounded;
+  }
   return static_cast<Rep>(std::clamp(rounded, static_cast<I>(lo), static_cast<I>(hi)));
 }
 }  // namespace detail
