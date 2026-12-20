@@ -1,7 +1,6 @@
-#include <qstep/qstep.hpp>
-
 #include <cstdio>
 #include <expected>
+#include <qstep/qstep.hpp>
 
 static_assert(__cplusplus > 202002L);
 constexpr std::expected<int, int> success{42};
@@ -15,6 +14,7 @@ int main() {
 #elif defined(_LIBCPP_VERSION)
   std::printf("libc++ %d\n", _LIBCPP_VERSION);
 #endif
-  std::printf("std::expected feature macro: %ld\n", static_cast<long>(__cpp_lib_expected));
+  std::printf("std::expected feature macro: %ld\n",
+              static_cast<long>(__cpp_lib_expected));
   return 0;
 }
