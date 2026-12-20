@@ -6,7 +6,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(BUILD_TESTING "Enable parent tests" ON)
 add_subdirectory(../.. qstep)
 
-if(TARGET qstep_smoke OR NOT CMAKE_CXX_STANDARD EQUAL 17)
+if(TARGET qstep_smoke OR TARGET qstep_tests OR TARGET GTest::gtest OR NOT CMAKE_CXX_STANDARD EQUAL 17)
   message(FATAL_ERROR "qstep changed the parent build configuration")
 endif()
 foreach(property IN ITEMS INTERFACE_COMPILE_OPTIONS INTERFACE_COMPILE_DEFINITIONS INTERFACE_LINK_LIBRARIES)
