@@ -61,8 +61,9 @@ using work_int =
     std::conditional_t<(sizeof(Rep) <= 2), std::int32_t, std::int64_t>;
 
 template <class Rep, class Real>
-constexpr std::expected<Rep, error> round_q_to_code(Real coordinate, Rep lo,
-                                                    Rep hi) noexcept {
+constexpr std::expected<Rep, error> round_zero_based_to_code(Real coordinate,
+                                                             Rep lo,
+                                                             Rep hi) noexcept {
   using I = work_int<Rep>;
   constexpr int code_bits = sizeof(Rep) <= sizeof(std::uint16_t)
                                 ? std::numeric_limits<std::uint16_t>::digits
@@ -73,7 +74,7 @@ constexpr std::expected<Rep, error> round_q_to_code(Real coordinate, Rep lo,
   if (!(coordinate >= -coordinate_limit && coordinate <= coordinate_limit)) {
     return std::unexpected(error::numeric_failure);
   }
-  // Q coordinates are already measured from zero. Keep this constexpr
+  // Q and scaled coordinates are measured from zero. Keep this constexpr
   // on Clang/libstdc++ combinations that cannot constant-evaluate std::round.
   I rounded = static_cast<I>(coordinate);
   const Real fraction = coordinate - static_cast<Real>(rounded);
@@ -84,6 +85,33 @@ constexpr std::expected<Rep, error> round_q_to_code(Real coordinate, Rep lo,
   }
   return static_cast<Rep>(
       std::clamp(rounded, static_cast<I>(lo), static_cast<I>(hi)));
+}
+template <class Real, class Scale>
+using scaled_real = std::conditional_t<std::is_void_v<Real>, Scale, Real>;
+
+template <class Real, class Scale, class Offset>
+concept scaled_inputs =
+    supported_real<scaled_real<Real, Scale>> &&
+    ((std::is_void_v<Real> && std::same_as<Scale, Offset>) ||
+     (!std::is_void_v<Real> && real_input<Scale, Real> &&
+      real_input<Offset, Real>));
+
+template <class T>
+constexpr T magnitude(T x) noexcept {
+  return x < T(0) ? -x : x;
+}
+
+template <class Real>
+constexpr Real mul_add_separate(Real a, Real b, Real c) noexcept {
+  if consteval {
+    const Real product = a * b;
+    return product + c;
+  } else {
+    // The rounded product is part of the grid definition, even when the
+    // consumer builds with floating-point contraction enabled.
+    volatile Real product = a * b;
+    return product + c;
+  }
 }
 }  // namespace detail
 
@@ -171,7 +199,8 @@ class quantizer<Rep, Real, method::q_format> {
     if (x == high_) return codes_.max;
     // The decoded endpoints are exact powers-of-two scalings of the codes.
     // For x strictly between them, x * inv_ is within the accepted code range.
-    return detail::round_q_to_code<Rep>(x * inv_, codes_.min, codes_.max);
+    return detail::round_zero_based_to_code<Rep>(x * inv_, codes_.min,
+                                                 codes_.max);
   }
 
   code_range<Rep> codes_;
@@ -219,5 +248,132 @@ template <class Rep, class Real, detail::integer_input F>
     return std::unexpected(error::unsupported_grid);
   }
   return quantizer<Rep, Real, method::q_format>{codes, step, inv, low, high};
+}
+template <class Rep, class Real = void, class Scale, class Offset = Scale>
+  requires detail::supported_rep<Rep> &&
+           detail::scaled_inputs<Real, Scale, Offset>
+[[nodiscard]] constexpr auto make_scaled(Scale scale, Offset offset = {},
+                                         code_range<Rep> codes = {}) noexcept
+    -> std::expected<
+        quantizer<Rep, detail::scaled_real<Real, Scale>, method::scaled>,
+        error>;
+
+template <class Rep, class Real>
+  requires detail::supported_rep<Rep> && detail::supported_real<Real>
+class quantizer<Rep, Real, method::scaled> {
+ public:
+  quantizer() = delete;
+
+  template <class X>
+    requires detail::real_input<std::remove_cvref_t<X>, Real>
+  [[nodiscard]] constexpr std::expected<Rep, error> quantize(
+      X x) const noexcept {
+    return encode(static_cast<Real>(x), false);
+  }
+
+  template <class X>
+    requires detail::real_input<std::remove_cvref_t<X>, Real>
+  [[nodiscard]] constexpr std::expected<Rep, error> quantize_saturated(
+      X x) const noexcept {
+    return encode(static_cast<Real>(x), true);
+  }
+
+  template <detail::integer_input I>
+  [[nodiscard]] constexpr std::expected<Real, error> dequantize(
+      I code) const noexcept {
+    if (!std::in_range<Rep>(code)) return std::unexpected(error::invalid_code);
+    const Rep q = static_cast<Rep>(code);
+    if (q < codes_.min || q > codes_.max) {
+      return std::unexpected(error::invalid_code);
+    }
+    if (q == codes_.min) return low_;
+    if (q == codes_.max) return high_;
+    const Real value =
+        detail::mul_add_separate(static_cast<Real>(q), scale_, offset_);
+    if (!std::isfinite(value)) return std::unexpected(error::numeric_failure);
+    return value;
+  }
+
+  [[nodiscard]] constexpr Real resolution() const noexcept { return scale_; }
+  [[nodiscard]] constexpr Real value_min() const noexcept { return low_; }
+  [[nodiscard]] constexpr Real value_max() const noexcept { return high_; }
+  [[nodiscard]] constexpr Rep code_min() const noexcept { return codes_.min; }
+  [[nodiscard]] constexpr Rep code_max() const noexcept { return codes_.max; }
+
+ private:
+  template <class R, class T, class S, class B>
+    requires detail::supported_rep<R> && detail::scaled_inputs<T, S, B>
+  friend constexpr auto make_scaled(S, B, code_range<R>) noexcept
+      -> std::expected<quantizer<R, detail::scaled_real<T, S>, method::scaled>,
+                       error>;
+
+  constexpr quantizer(code_range<Rep> codes, Real scale, Real offset, Real low,
+                      Real high) noexcept
+      : codes_(codes), scale_(scale), offset_(offset), low_(low), high_(high) {}
+
+  [[nodiscard]] constexpr std::expected<Rep, error> encode(
+      Real x, bool saturated) const noexcept {
+    if (!std::isfinite(x)) return std::unexpected(error::non_finite);
+    if (x < low_) {
+      if (saturated) return codes_.min;
+      return std::unexpected(error::out_of_range);
+    }
+    if (x > high_) {
+      if (saturated) return codes_.max;
+      return std::unexpected(error::out_of_range);
+    }
+    if (x == low_) return codes_.min;
+    if (x == high_) return codes_.max;
+    return detail::round_zero_based_to_code<Rep>((x - offset_) / scale_,
+                                                 codes_.min, codes_.max);
+  }
+
+  code_range<Rep> codes_;
+  Real scale_;
+  Real offset_;
+  Real low_;
+  Real high_;
+};
+
+template <class Rep, class Real, class Scale, class Offset>
+  requires detail::supported_rep<Rep> &&
+           detail::scaled_inputs<Real, Scale, Offset>
+[[nodiscard]] constexpr auto make_scaled(Scale scale, Offset offset,
+                                         code_range<Rep> codes) noexcept
+    -> std::expected<
+        quantizer<Rep, detail::scaled_real<Real, Scale>, method::scaled>,
+        error> {
+  using R = detail::scaled_real<Real, Scale>;
+  using Limits = std::numeric_limits<R>;
+  if (codes.min >= codes.max) return std::unexpected(error::invalid_code_range);
+  const R step = static_cast<R>(scale);
+  const R bias = static_cast<R>(offset);
+  if (!(step > R(0) && std::isfinite(step) && std::isfinite(bias))) {
+    return std::unexpected(error::invalid_parameters);
+  }
+
+  const auto lo = static_cast<std::int64_t>(codes.min);
+  const auto hi = static_cast<std::int64_t>(codes.max);
+  const auto coordinate =
+      std::max(detail::magnitude(lo), detail::magnitude(hi));
+  constexpr auto coordinate_limit = std::int64_t{1} << (Limits::digits - 1);
+  constexpr R exponent_margin = Limits::max() / R(4);
+  if (coordinate > coordinate_limit ||
+      detail::magnitude(bias) > exponent_margin ||
+      step > exponent_margin / static_cast<R>(coordinate)) {
+    return std::unexpected(error::unsupported_grid);
+  }
+  const R low = detail::mul_add_separate(static_cast<R>(lo), step, bias);
+  const R high = detail::mul_add_separate(static_cast<R>(hi), step, bias);
+  const R magnitude = std::max({detail::magnitude(low), detail::magnitude(high),
+                                detail::magnitude(bias)});
+  // Keep both offset-related rounding and subnormal spacing below one step.
+  const R min_step = std::max(R(4) * Limits::denorm_min(),
+                              (R(4) * Limits::epsilon()) * magnitude);
+  if (!(std::isfinite(low) && std::isfinite(high) && low < high &&
+        step >= min_step)) {
+    return std::unexpected(error::unsupported_grid);
+  }
+  return quantizer<Rep, R, method::scaled>{codes, step, bias, low, high};
 }
 }  // namespace qstep
