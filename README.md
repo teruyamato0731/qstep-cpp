@@ -4,7 +4,7 @@ A small C++23 library for safe and predictable scalar quantization in embedded s
 
 ## Development status
 
-Q-format and scaled quantizers are implemented. Range and dynamic quantizers are planned but **not yet available**.
+Q-format, scaled, and range quantizers are implemented. Dynamic quantization is planned.
 
 ## Q-format example
 
@@ -38,6 +38,18 @@ step size relative to the decoded magnitudes. Decoding rounds the product
 and addition separately, including when the caller's build enables FMA.
 Unlike Q format, scaled quantization does not guarantee exact reconstruction
 or perfect code round-trips for every accepted grid.
+
+## Range quantization
+
+`qstep::make_range<std::uint16_t>(0.0f, 3.3f, {0, 4095})` maps the
+specified real endpoints to the specified integer endpoints. The endpoints
+are returned exactly as supplied (including signed zero). Interior encoding
+uses the relative position within the range and rounds half away from zero
+in the **final** code. The integer span is computed before conversion to the
+real type, so a small high-valued code range can work even with `float`.
+The same precision/finite guards, checked conversion and separately rounded
+multiply/add contract apply. Representative grids round-trip in tests; exact
+reconstruction or perfect round-trips for all accepted grids are not promised.
 
 ## Build and test
 
