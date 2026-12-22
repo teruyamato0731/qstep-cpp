@@ -87,11 +87,11 @@ constexpr std::expected<Rep, error> round_zero_based_to_code(Real coordinate,
       std::clamp(rounded, static_cast<I>(lo), static_cast<I>(hi)));
 }
 template <class Real, class Scale>
-using scaled_real = std::conditional_t<std::is_void_v<Real>, Scale, Real>;
+using deduced_real = std::conditional_t<std::is_void_v<Real>, Scale, Real>;
 
 template <class Real, class Scale, class Offset>
-concept scaled_inputs =
-    supported_real<scaled_real<Real, Scale>> &&
+concept interval_inputs =
+    supported_real<deduced_real<Real, Scale>> &&
     ((std::is_void_v<Real> && std::same_as<Scale, Offset>) ||
      (!std::is_void_v<Real> && real_input<Scale, Real> &&
       real_input<Offset, Real>));
@@ -251,11 +251,11 @@ template <class Rep, class Real, detail::integer_input F>
 }
 template <class Rep, class Real = void, class Scale, class Offset = Scale>
   requires detail::supported_rep<Rep> &&
-           detail::scaled_inputs<Real, Scale, Offset>
+           detail::interval_inputs<Real, Scale, Offset>
 [[nodiscard]] constexpr auto make_scaled(Scale scale, Offset offset = {},
                                          code_range<Rep> codes = {}) noexcept
     -> std::expected<
-        quantizer<Rep, detail::scaled_real<Real, Scale>, method::scaled>,
+        quantizer<Rep, detail::deduced_real<Real, Scale>, method::scaled>,
         error>;
 
 template <class Rep, class Real>
@@ -302,9 +302,9 @@ class quantizer<Rep, Real, method::scaled> {
 
  private:
   template <class R, class T, class S, class B>
-    requires detail::supported_rep<R> && detail::scaled_inputs<T, S, B>
+    requires detail::supported_rep<R> && detail::interval_inputs<T, S, B>
   friend constexpr auto make_scaled(S, B, code_range<R>) noexcept
-      -> std::expected<quantizer<R, detail::scaled_real<T, S>, method::scaled>,
+      -> std::expected<quantizer<R, detail::deduced_real<T, S>, method::scaled>,
                        error>;
 
   constexpr quantizer(code_range<Rep> codes, Real scale, Real offset, Real low,
@@ -337,13 +337,13 @@ class quantizer<Rep, Real, method::scaled> {
 
 template <class Rep, class Real, class Scale, class Offset>
   requires detail::supported_rep<Rep> &&
-           detail::scaled_inputs<Real, Scale, Offset>
+           detail::interval_inputs<Real, Scale, Offset>
 [[nodiscard]] constexpr auto make_scaled(Scale scale, Offset offset,
                                          code_range<Rep> codes) noexcept
     -> std::expected<
-        quantizer<Rep, detail::scaled_real<Real, Scale>, method::scaled>,
+        quantizer<Rep, detail::deduced_real<Real, Scale>, method::scaled>,
         error> {
-  using R = detail::scaled_real<Real, Scale>;
+  using R = detail::deduced_real<Real, Scale>;
   using Limits = std::numeric_limits<R>;
   if (codes.min >= codes.max) return std::unexpected(error::invalid_code_range);
   const R step = static_cast<R>(scale);
@@ -375,5 +375,148 @@ template <class Rep, class Real, class Scale, class Offset>
     return std::unexpected(error::unsupported_grid);
   }
   return quantizer<Rep, R, method::scaled>{codes, step, bias, low, high};
+}
+
+template <class Rep, class Real = void, class Low, class High>
+  requires detail::supported_rep<Rep> &&
+           detail::interval_inputs<Real, Low, High>
+[[nodiscard]] constexpr auto make_range(Low low, High high,
+                                        code_range<Rep> codes = {}) noexcept
+    -> std::expected<
+        quantizer<Rep, detail::deduced_real<Real, Low>, method::range>, error>;
+
+template <class Rep, class Real>
+  requires detail::supported_rep<Rep> && detail::supported_real<Real>
+class quantizer<Rep, Real, method::range> {
+ public:
+  quantizer() = delete;
+
+  template <class X>
+    requires detail::real_input<std::remove_cvref_t<X>, Real>
+  [[nodiscard]] constexpr std::expected<Rep, error> quantize(
+      X x) const noexcept {
+    return encode(static_cast<Real>(x), false);
+  }
+
+  template <class X>
+    requires detail::real_input<std::remove_cvref_t<X>, Real>
+  [[nodiscard]] constexpr std::expected<Rep, error> quantize_saturated(
+      X x) const noexcept {
+    return encode(static_cast<Real>(x), true);
+  }
+
+  template <detail::integer_input I>
+  [[nodiscard]] constexpr std::expected<Real, error> dequantize(
+      I code) const noexcept {
+    if (!std::in_range<Rep>(code)) return std::unexpected(error::invalid_code);
+    const Rep q = static_cast<Rep>(code);
+    if (q < codes_.min || q > codes_.max) {
+      return std::unexpected(error::invalid_code);
+    }
+    if (q == codes_.min) return low_;
+    if (q == codes_.max) return high_;
+    using W = detail::work_int<Rep>;
+    const W delta = static_cast<W>(q) - static_cast<W>(codes_.min);
+    const Real fraction = static_cast<Real>(delta) / span_;
+    const Real value = detail::mul_add_separate(fraction, width_, low_);
+    if (!std::isfinite(value)) return std::unexpected(error::numeric_failure);
+    return value;
+  }
+
+  [[nodiscard]] constexpr Real resolution() const noexcept { return step_; }
+  [[nodiscard]] constexpr Real value_min() const noexcept { return low_; }
+  [[nodiscard]] constexpr Real value_max() const noexcept { return high_; }
+  [[nodiscard]] constexpr Rep code_min() const noexcept { return codes_.min; }
+  [[nodiscard]] constexpr Rep code_max() const noexcept { return codes_.max; }
+
+ private:
+  template <class R, class T, class L, class H>
+    requires detail::supported_rep<R> && detail::interval_inputs<T, L, H>
+  friend constexpr auto make_range(L, H, code_range<R>) noexcept
+      -> std::expected<quantizer<R, detail::deduced_real<T, L>, method::range>,
+                       error>;
+
+  constexpr quantizer(code_range<Rep> codes, Real low, Real high, Real width,
+                      Real span, Real step) noexcept
+      : codes_(codes),
+        low_(low),
+        high_(high),
+        width_(width),
+        span_(span),
+        step_(step) {}
+
+  [[nodiscard]] constexpr std::expected<Rep, error> encode(
+      Real x, bool saturated) const noexcept {
+    if (!std::isfinite(x)) return std::unexpected(error::non_finite);
+    if (x < low_) {
+      if (saturated) return codes_.min;
+      return std::unexpected(error::out_of_range);
+    }
+    if (x > high_) {
+      if (saturated) return codes_.max;
+      return std::unexpected(error::out_of_range);
+    }
+    if (x == low_) return codes_.min;
+    if (x == high_) return codes_.max;
+
+    const Real coordinate = ((x - low_) / width_) * span_;
+    if (!(coordinate >= Real(0) && coordinate <= span_)) {
+      return std::unexpected(error::numeric_failure);
+    }
+    using W = detail::work_int<Rep>;
+    // The factory guarantees an exact span in Real. Work integers can hold
+    // both the relative coordinate and the final code without narrowing.
+    const W whole = static_cast<W>(coordinate);
+    const Real fraction = coordinate - static_cast<Real>(whole);
+    W code = static_cast<W>(codes_.min) + whole;
+    // Half-away is relative to zero in the final code, not the lower endpoint.
+    if (fraction > Real(0.5) || (fraction == Real(0.5) && code >= 0)) ++code;
+    return static_cast<Rep>(code);
+  }
+
+  code_range<Rep> codes_;
+  Real low_;
+  Real high_;
+  Real width_;
+  Real span_;
+  Real step_;
+};
+
+template <class Rep, class Real, class Low, class High>
+  requires detail::supported_rep<Rep> &&
+           detail::interval_inputs<Real, Low, High>
+[[nodiscard]] constexpr auto make_range(Low low, High high,
+                                        code_range<Rep> codes) noexcept
+    -> std::expected<
+        quantizer<Rep, detail::deduced_real<Real, Low>, method::range>, error> {
+  using R = detail::deduced_real<Real, Low>;
+  using Limits = std::numeric_limits<R>;
+  if (codes.min >= codes.max) return std::unexpected(error::invalid_code_range);
+
+  const R a = static_cast<R>(low);
+  const R b = static_cast<R>(high);
+  if (!(std::isfinite(a) && std::isfinite(b) && a < b)) {
+    return std::unexpected(error::invalid_parameters);
+  }
+  using W = detail::work_int<Rep>;
+  const W delta = static_cast<W>(codes.max) - static_cast<W>(codes.min);
+  constexpr auto coordinate_limit = std::int64_t{1} << (Limits::digits - 1);
+  constexpr R exponent_margin = Limits::max() / R(4);
+  if (delta > coordinate_limit || detail::magnitude(a) > exponent_margin ||
+      detail::magnitude(b) > exponent_margin) {
+    return std::unexpected(error::unsupported_grid);
+  }
+  const R width = b - a;
+  const R span = static_cast<R>(delta);
+  const R step = width / span;
+  const R magnitude =
+      std::max({detail::magnitude(a), detail::magnitude(b), width});
+  const R min_step = std::max(R(4) * Limits::denorm_min(),
+                              (R(4) * Limits::epsilon()) * magnitude);
+  if (!(std::isfinite(width) && width > R(0) && std::isfinite(step) &&
+        step >= min_step)) {
+    return std::unexpected(error::unsupported_grid);
+  }
+  return quantizer<Rep, R, method::range>{codes, a, b, width, span, step};
 }
 }  // namespace qstep
