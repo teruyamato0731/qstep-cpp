@@ -47,24 +47,7 @@ for target in m0plus m4f; do
         exit 1
       fi
       defined=$("$nm" --defined-only "$linked")
-      if grep -Eq '(^|[[:space:]])(malloc|calloc|realloc|free|_Zn[a-zA-Z0-9_]+|_Zd[la][a-zA-Z0-9_]*|__cxa_throw|__gxx_personality_v0|__dynamic_cast)$("$size" -A "$linked" | awk '
-        /^\.text/ { text += $2 }
-        /^\.rodata/ { ro += $2 }
-        /^\.data/ { data += $2 }
-        /^\.bss/ { bss += $2 }
-        END { printf "%d %d %d %d", text, ro, data, bss }
-      ')
-      echo "QSTEP_ARM_LINK $target $opt $method $linked_sections"
-      unresolved=$("$nm" -u "$object")
-      printf '%s\n' "$unresolved"
-      if grep -Eq '(^|[[:space:]])(malloc|calloc|realloc|free|_Zn[a-zA-Z0-9_]+|_Zd[la][a-zA-Z0-9_]*|__cxa_throw|__gxx_personality_v0|__dynamic_cast)$' <<< "$unresolved"; then
-        echo "Unexpected allocation, exception or RTTI helper in cost probe" >&2
-        exit 1
-      fi
-    done
-  done
-done
- <<< "$defined"; then
+      if grep -Eq '(^|[[:space:]])(malloc|calloc|realloc|free|_Zn[a-zA-Z0-9_]+|_Zd[la][a-zA-Z0-9_]*|__cxa_throw|__gxx_personality_v0|__dynamic_cast)$' <<< "$defined"; then
         echo "Unexpected allocation, exception or RTTI helper in linked probe" >&2
         exit 1
       fi
