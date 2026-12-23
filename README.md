@@ -99,6 +99,12 @@ cmake -S tests/consumer -B build/consumer
 cmake --build build/consumer --parallel
 ```
 
+## Performance probe
+
+See [benchmarks](benchmarks/README.md) for a reproducible, standalone host
+code-size and timing comparison, including the runtime variant. The probe is
+not a library dependency and does not claim embedded target performance.
+
 ## Formatting
 
 Use clang-format 22 with the repository's `.clang-format`:

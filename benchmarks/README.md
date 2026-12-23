@@ -1,0 +1,73 @@
+# Quantization cost probe
+
+This standalone probe compares the three specific quantizers with the runtime
+variant, without adding a benchmark dependency or changing the library target.
+All methods use the same signed 16-bit code interval [-2048, 2047] and binary32
+grid with step 1/256 and zero origin. Factories run outside the measurement.
+The separately compiled wrappers prevent the caller from specializing the
+runtime variant. Link-time optimization is deliberately disabled.
+
+From the repository root, using a GCC/Clang C++23 compiler:
+
+```sh
+mkdir -p build/probe
+for method in q_format scaled range dynamic; do
+  c++ -std=c++23 -Os -ffunction-sections -fdata-sections \
+      -fno-exceptions -fno-rtti -Iinclude \
+      -DQSTEP_PROBE_METHOD=qstep::method::$method \
+      -c benchmarks/probe.cpp -o build/probe/$method-size.o
+  size -A build/probe/$method-size.o
+
+  c++ -std=c++23 -O2 -fno-exceptions -fno-rtti -Iinclude \
+      -DQSTEP_PROBE_METHOD=qstep::method::$method \
+      -c benchmarks/probe.cpp -o build/probe/$method.o
+  c++ -std=c++23 -O2 -fno-exceptions -fno-rtti -Iinclude \
+      -DQSTEP_PROBE_METHOD=qstep::method::$method \
+      benchmarks/timing.cpp build/probe/$method.o -o build/probe/$method
+done
+
+build/probe/q_format
+build/probe/scaled
+build/probe/range
+build/probe/dynamic q
+build/probe/dynamic scaled
+build/probe/dynamic range
+```
+
+The three wrapper implementations are checked against all 4,096 exact grid
+points, plus finite saturation for half the samples, before the timers start.
+Each operation measures seven repetitions of 128 batches of 4,096 values in
+permuted order and prints a median, minimum/maximum and checksum. It includes
+function-call, loop and result-check overhead; it is not a cycle-accurate
+measurement. `q --check` (or `scaled --check` / `range --check` for the dynamic
+binary) runs only the correctness checks. CI checks those results, not timing.
+
+## Initial host measurement
+
+GCC 14.2.0, x86-64 Debian 13 cloud VM, Intel Xeon Platinum 8370C; exact
+library revision `46fb2a7e6280b1a31661bf970e4b0b6b6f09cd27`. Example baseline
+from one run, not a microcontroller benchmark:
+
+| Method | Rule bytes | Wrapper object .text* bytes | .rodata* bytes | Encode median ns | Decode median ns | Saturating encode median ns |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Q | 20 | 372 | 36 | 9.43 | 3.26 | 6.33 |
+| Scaled | 20 | 395 | 36 | 7.85 | 3.47 | 4.58 |
+| Range | 24 | 379 | 24 | 6.58 | 4.14 | 4.34 |
+| Dynamic (Q) | 28 | 983 | 36 | 13.46 | 4.73 | 5.52 |
+| Dynamic (scaled) | 28 | same object | same object | 15.74 | 5.33 | 10.62 |
+| Dynamic (range) | 28 | same object | same object | 12.51 | 7.15 | 7.81 |
+
+The dynamic object includes all three alternatives, so it uses more code and
+slightly more rule storage. These are sums of relocatable object sections with
+the indicated prefixes, excluding unwind data, executable startup, and
+factory construction. They are not final linked flash or RAM sizes.
+The repeated timing samples were noisy (e.g. Q encode 6.74–10.28 ns and
+dynamic range encode 6.04–14.13 ns), so they are only a rough baseline.
+Do not conclude one specific quantizer is faster based on these measurements.
+Prefer a specific quantizer when the method is known at compile time.
+
+To measure code size for a microcontroller, compile only `probe.cpp` with
+your actual cross compiler, CPU/FPU flags and `-Os` or `-O2` and inspect its
+object/map; the timing program is host-only. No ARM toolchain or hardware
+was measured here. A separately linked target-specific probe and hardware
+cycle counter are needed before claiming STM32 flash or execution costs.
