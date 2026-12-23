@@ -21,7 +21,7 @@ if(NOT GTest_FOUND)
   FetchContent_MakeAvailable(googletest)
 endif()
 
-add_executable(qstep_tests foundation.cpp q_format.cpp scaled.cpp range.cpp dynamic.cpp)
+add_executable(qstep_tests foundation.cpp q_format.cpp scaled.cpp range.cpp dynamic.cpp cross_type.cpp)
 target_link_libraries(qstep_tests PRIVATE qstep::qstep GTest::gtest_main)
 set_target_properties(qstep_tests PROPERTIES CXX_EXTENSIONS OFF)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
