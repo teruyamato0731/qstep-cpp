@@ -71,3 +71,24 @@ your actual cross compiler, CPU/FPU flags and `-Os` or `-O2` and inspect its
 object/map; the timing program is host-only. No ARM toolchain or hardware
 was measured here. A separately linked target-specific probe and hardware
 cycle counter are needed before claiming STM32 flash or execution costs.
+
+## Cortex-M cross-compilation
+
+For a reproducible measurement of the `.text*`, `.rodata*`, `.data*` and
+`.bss*` sections of the same conversion wrappers, run:
+
+```sh
+# Ubuntu 26.04 package toolchain (compiler and target headers/libraries).
+sudo apt install --no-install-recommends gcc-arm-none-eabi \
+  libstdc++-arm-none-eabi-dev libnewlib-arm-none-eabi
+bash benchmarks/arm-probe.sh
+```
+
+The script builds for Cortex-M0+ (software floating point) and Cortex-M4F
+(single-precision hard float), at `-Os` and `-O2`, with no exceptions or RTTI.
+It also builds representative C++23 constexpr contracts on both targets.
+`QSTEP_ARM` output columns are target, optimization, method, text, rodata,
+data and bss bytes. Unresolved helper symbols are printed; libgcc soft-float
+helpers can add code at link time. The object sections do not include those
+helpers or the final firmware's other code, and are not linked flash usage
+or hardware latency. No device execution is performed.
