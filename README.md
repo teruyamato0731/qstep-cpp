@@ -82,26 +82,27 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-Alternatively, with [mise](https://mise.jdx.dev/) installed and CMake and a suitable compiler on your PATH:
+Alternatively, on Ubuntu 26.04 with [mise](https://mise.jdx.dev/) installed, use the same compiler profiles as CI:
 
 ```sh
-mise run test
+mise run setup  # optional, install system build dependencies on Ubuntu
+mise run test   # GCC 15
+MISE_ENV=clang mise run test  # Clang 22
 ```
 
-Select another compiler using `CXX` and a fresh build directory (for mise, set `QSTEP_BUILD_DIR`).
+The mise profiles use separate build directories (`build/gcc`, `build/clang`). For a different compiler/platform, use CMake with `CXX` and a fresh build directory.
 
 The header-only CMake target is `qstep::qstep` and the umbrella header is `<qstep/qstep.hpp>`. When included via `add_subdirectory`, qstep does not add its own tests to the parent project.
 
 To check the standalone consumer:
 
 ```sh
-cmake -S tests/consumer -B build/consumer
-cmake --build build/consumer --parallel
+mise run check:consumer
 ```
 
 ## Performance probe
 
-See [benchmarks](benchmarks/README.md) for a reproducible, standalone host
+Run `mise run bench:speed` for the host probe or `mise run bench:size` for the ARM cross-compile probe (ARM toolchain required). See [benchmarks](benchmarks/README.md) for a reproducible, standalone host
 code-size and timing comparison, including the runtime variant. The probe is
 not a library dependency and does not claim embedded target performance.
 

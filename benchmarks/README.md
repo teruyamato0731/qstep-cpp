@@ -7,31 +7,13 @@ grid with step 1/256 and zero origin. Factories run outside the measurement.
 The separately compiled wrappers prevent the caller from specializing the
 runtime variant. Link-time optimization is deliberately disabled.
 
-From the repository root, using a GCC/Clang C++23 compiler:
+From the repository root using mise and the GCC 15 or Clang 22 profile:
 
 ```sh
-mkdir -p build/probe
-for method in q_format scaled range dynamic; do
-  c++ -std=c++23 -Os -ffunction-sections -fdata-sections \
-      -fno-exceptions -fno-rtti -Iinclude \
-      -DQSTEP_PROBE_METHOD=qstep::method::$method \
-      -c benchmarks/probe.cpp -o build/probe/$method-size.o
-  size -A build/probe/$method-size.o
-
-  c++ -std=c++23 -O2 -fno-exceptions -fno-rtti -Iinclude \
-      -DQSTEP_PROBE_METHOD=qstep::method::$method \
-      -c benchmarks/probe.cpp -o build/probe/$method.o
-  c++ -std=c++23 -O2 -fno-exceptions -fno-rtti -Iinclude \
-      -DQSTEP_PROBE_METHOD=qstep::method::$method \
-      benchmarks/timing.cpp build/probe/$method.o -o build/probe/$method
-done
-
-build/probe/q_format
-build/probe/scaled
-build/probe/range
-build/probe/dynamic q
-build/probe/dynamic scaled
-build/probe/dynamic range
+mise run bench:speed
+MISE_ENV=clang mise run bench:speed
+# Correctness only, without timing (also used by CI).
+mise run bench:speed -- --check
 ```
 
 The three wrapper implementations are checked against all 4,096 exact grid
@@ -81,7 +63,7 @@ For a reproducible measurement of the `.text*`, `.rodata*`, `.data*` and
 # Ubuntu 26.04 package toolchain (compiler and target headers/libraries).
 sudo apt install --no-install-recommends gcc-arm-none-eabi \
   libstdc++-arm-none-eabi-dev libnewlib-arm-none-eabi
-bash benchmarks/arm-probe.sh
+mise run bench:size
 ```
 
 The script builds for Cortex-M0+ (software floating point) and Cortex-M4F
