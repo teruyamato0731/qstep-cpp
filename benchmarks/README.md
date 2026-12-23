@@ -77,10 +77,12 @@ helpers or the final firmware's other code, and are not linked flash usage
 or hardware latency. No device execution is performed.
 
 The same task also prints `QSTEP_ARM_LINK` rows for a minimal caller and
-conversion wrappers linked with `-nostdlib -lgcc` and section garbage
-collection. This verifies that the checked operations can link without
-libc, libstdc++, heap, exceptions or RTTI runtime. The linked figures include
-the caller and any selected libgcc helpers; other ELF sections such as
+conversion wrappers linked with `-nostdlib`, explicitly selected newlib and libgcc, and section
+garbage collection. This verifies that the checked operations can link without
+libstdc++, allocation, exception or RTTI runtime helpers. The dynamic caller
+may require `memcpy` for copying its variant; the compiler may introduce
+this dependency even without an explicit library call. The linked figures
+include the caller and selected C/compiler runtime helpers; other ELF sections such as
 unwind metadata are not included. The entry symbol is not an MCU reset
 handler, so the ELF is not bootable firmware. No device execution or final
 firmware size is claimed.
