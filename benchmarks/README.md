@@ -69,5 +69,54 @@ Prefer a specific quantizer when the method is known at compile time.
 To measure code size for a microcontroller, compile only `probe.cpp` with
 your actual cross compiler, CPU/FPU flags and `-Os` or `-O2` and inspect its
 object/map; the timing program is host-only. No ARM toolchain or hardware
-was measured here. A separately linked target-specific probe and hardware
+was measured in the initial host experiment. A separately linked target-specific probe and hardware
 cycle counter are needed before claiming STM32 flash or execution costs.
+
+## Cortex-M cross-compilation
+
+For a reproducible measurement of the `.text*`, `.rodata*`, `.data*` and
+`.bss*` sections of the same conversion wrappers, run:
+
+```sh
+# Ubuntu 26.04 package toolchain (compiler and target headers/libraries).
+sudo apt install --no-install-recommends gcc-arm-none-eabi \
+  libstdc++-arm-none-eabi-dev libnewlib-arm-none-eabi
+bash benchmarks/arm-probe.sh
+```
+
+The script builds for Cortex-M0+ (software floating point) and Cortex-M4F
+(single-precision hard float), at `-Os` and `-O2`, with no exceptions or RTTI.
+It also builds representative C++23 constexpr contracts on both targets.
+`QSTEP_ARM` output columns are target, optimization, method, text, rodata,
+data and bss bytes. Unresolved helper symbols are printed; libgcc soft-float
+helpers can add code at link time. The object sections do not include those
+helpers or the final firmware's other code, and are not linked flash usage
+or hardware latency. No device execution is performed.
+
+
+### Initial ARM measurement
+
+[CI run 51298077287](https://github.com/teruyamato0731/qstep-cpp/actions/runs/51298077287),
+Ubuntu 26.04 AMD64 runner; `arm-none-eabi-g++` 14.2.1 (20241119),
+`gcc-arm-none-eabi=15:14.2.rel1-1`,
+`libstdc++-arm-none-eabi-dev=15:14.2.rel1-1+29`,
+`libnewlib-arm-none-eabi=4.6.0.20260123-1`.
+All constexpr checks passed on both target configurations. Wrapper object
+`.text*` totals in bytes:
+
+| CPU/optimization | Q-format | Scaled | Range | Dynamic |
+| --- | ---: | ---: | ---: | ---: |
+| Cortex-M0+ / `-Os` | 408 | 428 | 428 | 1114 |
+| Cortex-M0+ / `-O2` | 676 | 708 | 700 | 1816 |
+| Cortex-M4F / `-Os` | 364 | 392 | 368 | 972 |
+| Cortex-M4F / `-O2` | 628 | 648 | 604 | 1620 |
+
+All probes had zero separate `.rodata*`, `.data*` and `.bss*` sections;
+any literal pools inside text sections are included in the reported totals.
+The M0+ objects reference `__aeabi_*` software floating-point helpers; these
+are not included in the object sizes, while no unresolved symbols were
+observed in the M4F probes. No allocation/exception/RTTI helper references
+were observed in this comparison. This is compile-only verification,
+not a linked firmware-size measurement or runtime hardware test. Dynamic
+supports all three methods and has the expected code-size cost; choose a
+specific method when known at compile time.

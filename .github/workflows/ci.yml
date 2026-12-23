@@ -45,6 +45,23 @@ jobs:
             fi
           done
 
+  arm-cross:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install target toolchain and headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-arm-none-eabi libstdc++-arm-none-eabi-dev libnewlib-arm-none-eabi
+          dpkg-query -W gcc-arm-none-eabi libstdc++-arm-none-eabi-dev libnewlib-arm-none-eabi
+      - name: Verify constexpr contracts and measure relocatable objects
+        run: bash benchmarks/arm-probe.sh
+
   format:
     runs-on: ubuntu-26.04
     permissions:
