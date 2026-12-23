@@ -40,8 +40,8 @@ void check_grid(const Rule& specific, long double step, long double offset,
     EXPECT_EQ(encoded, specific.quantize_saturated(x));
     EXPECT_EQ(encoded, dynamic.quantize(x));
     EXPECT_EQ(encoded, dynamic.quantize_saturated(x));
-    const long double reference = std::round(
-        (static_cast<long double>(x) - offset) / step);
+    const long double reference =
+        std::round((static_cast<long double>(x) - offset) / step);
     EXPECT_LE(std::abs(static_cast<long double>(*encoded) - reference),
               exact ? 0.0L : 1.0L);
   }
@@ -73,15 +73,18 @@ void check_types() {
   ASSERT_TRUE(q);
   check_grid<Rep, Real>(*q, 1.0L / 128, 0, true);
 
-  const auto scaled = qstep::make_scaled<Rep, Real>(Real(0.1), Real(-0.25), small);
+  const auto scaled =
+      qstep::make_scaled<Rep, Real>(Real(0.1), Real(-0.25), small);
   ASSERT_TRUE(scaled);
   check_grid<Rep, Real>(*scaled, Real(0.1), Real(-0.25), false);
 
   // Exercise a high-valued subset even if float cannot represent every
   // full-range 32-bit code. The theoretical grid is relative to the range.
   constexpr auto top = std::numeric_limits<Rep>::max();
-  constexpr auto bottom = static_cast<Rep>(static_cast<std::int64_t>(top) - 127);
-  const auto range = qstep::make_range<Rep, Real>(Real(-1), Real(3.3), {bottom, top});
+  constexpr auto bottom =
+      static_cast<Rep>(static_cast<std::int64_t>(top) - 127);
+  const auto range =
+      qstep::make_range<Rep, Real>(Real(-1), Real(3.3), {bottom, top});
   ASSERT_TRUE(range);
   const long double step = (static_cast<long double>(Real(3.3)) + 1.0L) / 127;
   check_grid<Rep, Real>(*range, step, -1.0L - step * bottom, false);
