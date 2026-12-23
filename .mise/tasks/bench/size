@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-#MISE description="Measure Cortex-M quantizer object sizes and verify constexpr contracts"
+#MISE description="Measure Cortex-M quantizer object and linked sizes; verify constexpr contracts"
 
-# Cross-compile only; no firmware link, device I/O or hardware timing.
+# Cross-compile and link only; no device I/O, bootable firmware or timing.
 set -euo pipefail
 
 cxx=${ARM_CXX:-arm-none-eabi-g++}
@@ -34,6 +34,25 @@ for target in m0plus m4f; do
         END { printf "%d %d %d %d", text, ro, data, bss }
       ')
       echo "QSTEP_ARM $target $opt $method $sections"
+      # Link the wrapper and a minimal caller, using only the compiler runtime.
+      # The custom entry symbol is not a reset handler.
+      linked="$out/$target-$opt-$method.elf"
+      "$cxx" "${common[@]}" "${flags[@]}" "-$opt" \
+        "-DQSTEP_PROBE_METHOD=qstep::method::$method" \
+        benchmarks/arm-link.cpp "$object" -nostdlib \
+        -Wl,--gc-sections,-e,qstep_probe_entry -lgcc -o "$linked"
+      if [[ -n $("$nm" -u "$linked") ]]; then
+        echo "Unexpected unresolved symbols in linked probe" >&2
+        exit 1
+      fi
+      linked_sections=$("$size" -A "$linked" | awk '
+        /^\.text/ { text += $2 }
+        /^\.rodata/ { ro += $2 }
+        /^\.data/ { data += $2 }
+        /^\.bss/ { bss += $2 }
+        END { printf "%d %d %d %d", text, ro, data, bss }
+      ')
+      echo "QSTEP_ARM_LINK $target $opt $method $linked_sections"
       unresolved=$("$nm" -u "$object")
       printf '%s\n' "$unresolved"
       if grep -Eq '(^|[[:space:]])(malloc|calloc|realloc|free|_Zn[a-zA-Z0-9_]+|_Zd[la][a-zA-Z0-9_]*|__cxa_throw|__gxx_personality_v0|__dynamic_cast)$' <<< "$unresolved"; then
