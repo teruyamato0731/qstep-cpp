@@ -48,11 +48,11 @@ cmake --build "$QSTEP_BUILD_DIR/consumer" --parallel
 
 [tasks.format]
 description = "Format C++ sources and headers with clang-format 22"
-run = '''find include tests benchmarks -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format-22 -i {} +'''
+run = '''find include tests benchmarks examples -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format-22 -i {} +'''
 
 [tasks."format:check"]
 description = "Check C++ formatting with clang-format 22"
-run = '''find include tests benchmarks -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format-22 --dry-run --Werror {} +'''
+run = '''find include tests benchmarks examples -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format-22 --dry-run --Werror {} +'''
 
 [tasks.clean]
 description = "Remove build artifacts"
