@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+#MISE description="Measure Cortex-M quantizer object sizes and verify constexpr contracts"
+
 # Cross-compile only; no firmware link, device I/O or hardware timing.
 set -euo pipefail
 

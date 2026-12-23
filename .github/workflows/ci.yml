@@ -4,19 +4,29 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   build-test:
+    name: build-test (${{ matrix.compiler }})
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        compiler: [g++-15, clang++-22]
+        include:
+          - compiler: GCC 15
+            mise-env: ""
+          - compiler: Clang 22
+            mise-env: clang
     env:
-      CXX: ${{ matrix.compiler }}
+      MISE_ENV: ${{ matrix.mise-env }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,25 +35,9 @@ jobs:
       - name: Build and test
         run: mise run test
       - name: Check standalone consumer
-        run: |
-          cmake -S tests/consumer -B build/consumer
-          cmake --build build/consumer --parallel
-
+        run: mise run check:consumer
       - name: Check standalone cost probe
-        run: |
-          for method in q_format scaled range dynamic; do
-            "$CXX" -std=c++23 -O2 -fno-exceptions -fno-rtti -Iinclude \
-              -DQSTEP_PROBE_METHOD=qstep::method::$method \
-              -c benchmarks/probe.cpp -o probe.o
-            "$CXX" -std=c++23 -O2 -fno-exceptions -fno-rtti -Iinclude \
-              -DQSTEP_PROBE_METHOD=qstep::method::$method \
-              benchmarks/timing.cpp probe.o -o probe
-            if [ "$method" = dynamic ]; then
-              for selection in q scaled range; do ./probe "$selection" --check; done
-            else
-              ./probe q --check
-            fi
-          done
+        run: mise run bench:speed -- --check
 
   arm-cross:
     runs-on: ubuntu-26.04
@@ -53,6 +47,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: jdx/mise-action@v5
       - name: Install target toolchain and headers
         run: |
           sudo apt-get update
@@ -60,7 +55,7 @@ jobs:
             gcc-arm-none-eabi libstdc++-arm-none-eabi-dev libnewlib-arm-none-eabi
           dpkg-query -W gcc-arm-none-eabi libstdc++-arm-none-eabi-dev libnewlib-arm-none-eabi
       - name: Verify constexpr contracts and measure relocatable objects
-        run: bash benchmarks/arm-probe.sh
+        run: mise run bench:size
 
   format:
     runs-on: ubuntu-26.04

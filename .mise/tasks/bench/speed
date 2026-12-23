@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#MISE description="Build and run native quantizer size and timing probes (--check for correctness only)"
+
+set -euo pipefail
+check_only=false
+if [[ ${1:-} == --check ]]; then
+  check_only=true
+  shift
+fi
+if (( $# != 0 )); then
+  echo "Usage: mise run bench:speed [-- --check]" >&2
+  exit 2
+fi
+cxx=${CXX:-c++}
+size=${SIZE:-size}
+build_dir=${QSTEP_BUILD_DIR:-build}
+out="build/bench/speed/${build_dir##*/}"
+mkdir -p "$out"
+"$cxx" --version
+common=(-std=c++23 -fno-exceptions -fno-rtti -fno-lto -Iinclude)
+for method in q_format scaled range dynamic; do
+  define="-DQSTEP_PROBE_METHOD=qstep::method::$method"
+  if ! "$check_only"; then
+    "$cxx" "${common[@]}" -Os -ffunction-sections -fdata-sections "$define" \
+      -c benchmarks/probe.cpp -o "$out/$method-size.o"
+    "$size" -A "$out/$method-size.o"
+  fi
+  "$cxx" "${common[@]}" -O2 "$define" -c benchmarks/probe.cpp -o "$out/$method.o"
+  "$cxx" "${common[@]}" -O2 "$define" benchmarks/timing.cpp "$out/$method.o" -o "$out/$method"
+  selections=(q)
+  if [[ $method == dynamic ]]; then selections=(q scaled range); fi
+  for selection in "${selections[@]}"; do
+    if "$check_only"; then
+      "$out/$method" "$selection" --check
+    else
+      "$out/$method" "$selection"
+    fi
+  done
+done

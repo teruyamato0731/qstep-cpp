@@ -1,19 +1,58 @@
+[env]
+CXX = "g++-15"
+QSTEP_BUILD_DIR = "build/gcc"
+
+[bootstrap.packages]
+"apt:build-essential" = "latest"
+"apt:cmake" = "latest"
+"apt:g++-15" = "latest"
+"apt:clang-22" = "latest"
+"apt:clangd-22" = "latest"
+"apt:clang-format-22" = "latest"
+"apt:libgtest-dev" = "latest"
+"apt:gcc-arm-none-eabi" = { version = "latest", env = "embedded" }
+"apt:libstdc++-arm-none-eabi-dev" = { version = "latest", env = "embedded" }
+"apt:libnewlib-arm-none-eabi" = { version = "latest", env = "embedded" }
+
+[tasks.setup]
+description = "Install system dependencies"
+run = "mise bootstrap packages apply"
+
 [tasks.configure]
-description = "Configure the development build"
-run = 'cmake -S . -B "${QSTEP_BUILD_DIR:-build}" -DBUILD_TESTING=ON'
+description = "Configure CMake"
+run = """
+cmake -S . -B "$QSTEP_BUILD_DIR" \
+  -DCMAKE_CXX_COMPILER="$CXX" \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+  -DBUILD_TESTING=ON
+"""
 
 [tasks.build]
 description = "Build the project"
 depends = ["configure"]
-run = 'cmake --build "${QSTEP_BUILD_DIR:-build}" --parallel'
+run = 'cmake --build "$QSTEP_BUILD_DIR" --parallel'
 
 [tasks.test]
-description = "Run the smoke test"
+description = "Run tests"
 depends = ["build"]
-run = 'ctest --test-dir "${QSTEP_BUILD_DIR:-build}" --output-on-failure'
+run = 'ctest --test-dir "$QSTEP_BUILD_DIR" --output-on-failure'
+
+[tasks."check:consumer"]
+description = "Build a standalone consumer of qstep"
+run = """
+cmake -S tests/consumer -B "$QSTEP_BUILD_DIR/consumer" \
+  -DCMAKE_CXX_COMPILER="$CXX"
+cmake --build "$QSTEP_BUILD_DIR/consumer" --parallel
+"""
 
 [tasks.format]
+description = "Format C++ sources and headers with clang-format 22"
 run = '''find include tests benchmarks -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format-22 -i {} +'''
 
 [tasks."format:check"]
+description = "Check C++ formatting with clang-format 22"
 run = '''find include tests benchmarks -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format-22 --dry-run --Werror {} +'''
+
+[tasks.clean]
+description = "Remove build artifacts"
+run = "cmake -E rm -rf build"
