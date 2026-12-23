@@ -1,0 +1,5 @@
+[env]
+CXX = "clang++-22"
+QSTEP_BUILD_DIR = "build/sanitizer"
+CXXFLAGS = "-O1 -g -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer"
+LDFLAGS = "-fsanitize=address,undefined,float-cast-overflow"

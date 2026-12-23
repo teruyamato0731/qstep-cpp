@@ -25,6 +25,8 @@ jobs:
             mise-env: ""
           - compiler: Clang 22
             mise-env: clang
+          - compiler: Clang 22 + ASan/UBSan
+            mise-env: sanitizer
     env:
       MISE_ENV: ${{ matrix.mise-env }}
     steps:
@@ -32,10 +34,15 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@v5
+      - name: Install sanitizer runtime
+        if: matrix.mise-env == 'sanitizer'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libclang-rt-22-dev
       - name: Build and test
         run: mise run test
-      - name: Check standalone consumer
-        run: mise run check:consumer
+      - name: Check CMake source and installation integration
+        run: mise run check:package
       - name: Check standalone cost probe
         run: mise run bench:speed -- --check
 
