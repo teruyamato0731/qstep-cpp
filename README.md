@@ -70,6 +70,13 @@ if (adc) {
 The operations and numerical contracts are identical to the specific
 quantizer. No heap, RTTI, exceptions, or invalid default state are needed.
 
+## Runnable examples
+
+See [embedded quantization examples](examples/) for a 12-bit ADC voltage
+conversion and a signed sensor value transmitted as an integer code. They can
+be built without GoogleTest and run on a development computer; no hardware or
+transport dependency is required.
+
 ## Build and test
 
 Requirements: CMake 3.21 or newer and a C++23 compiler with standard library support for `std::expected` (GCC or Clang).
