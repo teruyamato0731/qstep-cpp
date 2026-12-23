@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(qstep LANGUAGES CXX)
+project(qstep VERSION 0.1.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 
@@ -27,7 +27,15 @@ if(QSTEP_INSTALL)
     "${CMAKE_CURRENT_BINARY_DIR}/qstepConfig.cmake"
     INSTALL_DESTINATION "${QSTEP_INSTALL_CMAKEDIR}"
   )
-  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/qstepConfig.cmake"
+  write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/qstepConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMinorVersion
+    ARCH_INDEPENDENT
+  )
+  install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/qstepConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/qstepConfigVersion.cmake"
     DESTINATION "${QSTEP_INSTALL_CMAKEDIR}")
 endif()
 
