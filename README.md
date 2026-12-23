@@ -88,16 +88,37 @@ Alternatively, on Ubuntu 26.04 with [mise](https://mise.jdx.dev/) installed, use
 mise run setup  # optional, install system build dependencies on Ubuntu
 mise run test   # GCC 15
 MISE_ENV=clang mise run test  # Clang 22
+MISE_ENV=sanitizer mise run test  # Clang ASan/UBSan
 ```
 
-The mise profiles use separate build directories (`build/gcc`, `build/clang`). For a different compiler/platform, use CMake with `CXX` and a fresh build directory.
+The mise profiles use separate build directories (`build/gcc`, `build/clang`, `build/sanitizer`). For a different compiler/platform, use CMake with `CXX` and a fresh build directory.
 
 The header-only CMake target is `qstep::qstep` and the umbrella header is `<qstep/qstep.hpp>`. When included via `add_subdirectory`, qstep does not add its own tests to the parent project.
 
-To check the standalone consumer:
+### Consume via CMake
+
+For a source checkout, use `add_subdirectory` or `FetchContent` and link
+`qstep::qstep`. For an installed header-only package:
 
 ```sh
-mise run check:consumer
+cmake -S . -B build/install -DBUILD_TESTING=OFF -DQSTEP_INSTALL=ON
+cmake --install build/install --prefix "$HOME/.local"
+```
+
+```cmake
+find_package(qstep CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE qstep::qstep)
+```
+
+Pass the chosen prefix in `CMAKE_PREFIX_PATH` if necessary. Installation
+defaults to enabled only when qstep is the top-level project. It installs
+headers, the license and a relocatable CMake package; it introduces no
+GoogleTest or compiler flag usage requirements. A version file will be
+added when an initial release version is established.
+
+```sh
+mise run check:consumer  # lightweight add_subdirectory check
+mise run check:package  # source, FetchContent, installed and relocated package
 ```
 
 ## Performance probe
