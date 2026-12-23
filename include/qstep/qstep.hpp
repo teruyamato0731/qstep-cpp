@@ -8,6 +8,7 @@
 #include <limits>
 #include <type_traits>
 #include <utility>
+#include <variant>
 
 namespace qstep {
 
@@ -519,4 +520,75 @@ template <class Rep, class Real, class Low, class High>
   }
   return quantizer<Rep, R, method::range>{codes, a, b, width, span, step};
 }
+
+// Runtime selection of a validated quantization rule. No allocation or
+// unchecked construction; the alternatives contain only scalar values.
+template <class Rep, class Real>
+  requires detail::supported_rep<Rep> && detail::supported_real<Real>
+class quantizer<Rep, Real, method::dynamic> {
+ public:
+  quantizer() = delete;
+  constexpr quantizer(const quantizer&) noexcept = default;
+  constexpr quantizer(quantizer&&) noexcept = default;
+  constexpr quantizer& operator=(const quantizer&) noexcept = default;
+  constexpr quantizer& operator=(quantizer&&) noexcept = default;
+
+  template <method M>
+    requires(M == method::q_format || M == method::scaled || M == method::range)
+  constexpr quantizer(const quantizer<Rep, Real, M>& rule) noexcept
+      : rule_(rule) {}
+
+  template <method M>
+    requires(M == method::q_format || M == method::scaled || M == method::range)
+  constexpr quantizer& operator=(const quantizer<Rep, Real, M>& rule) noexcept {
+    rule_.template emplace<quantizer<Rep, Real, M>>(rule);
+    return *this;
+  }
+
+  template <class X>
+    requires detail::real_input<std::remove_cvref_t<X>, Real>
+  [[nodiscard]] constexpr std::expected<Rep, error> quantize(
+      X x) const noexcept {
+    return std::visit([x](const auto& rule) { return rule.quantize(x); }, rule_);
+  }
+
+  template <class X>
+    requires detail::real_input<std::remove_cvref_t<X>, Real>
+  [[nodiscard]] constexpr std::expected<Rep, error> quantize_saturated(
+      X x) const noexcept {
+    return std::visit(
+        [x](const auto& rule) { return rule.quantize_saturated(x); }, rule_);
+  }
+
+  template <detail::integer_input I>
+  [[nodiscard]] constexpr std::expected<Real, error> dequantize(
+      I code) const noexcept {
+    return std::visit([code](const auto& rule) { return rule.dequantize(code); },
+                      rule_);
+  }
+
+  [[nodiscard]] constexpr Real resolution() const noexcept {
+    return std::visit([](const auto& rule) { return rule.resolution(); }, rule_);
+  }
+  [[nodiscard]] constexpr Real value_min() const noexcept {
+    return std::visit([](const auto& rule) { return rule.value_min(); }, rule_);
+  }
+  [[nodiscard]] constexpr Real value_max() const noexcept {
+    return std::visit([](const auto& rule) { return rule.value_max(); }, rule_);
+  }
+  [[nodiscard]] constexpr Rep code_min() const noexcept {
+    return std::visit([](const auto& rule) { return rule.code_min(); }, rule_);
+  }
+  [[nodiscard]] constexpr Rep code_max() const noexcept {
+    return std::visit([](const auto& rule) { return rule.code_max(); }, rule_);
+  }
+
+ private:
+  using storage = std::variant<quantizer<Rep, Real, method::q_format>,
+                               quantizer<Rep, Real, method::scaled>,
+                               quantizer<Rep, Real, method::range>>;
+  // Every alternative has nonthrowing scalar copy/move operations, so
+  // construction and reassignment cannot leave the variant valueless.
+  storage rule_;
+};
 }  // namespace qstep
