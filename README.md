@@ -113,15 +113,15 @@ cmake --install build/install --prefix "$HOME/.local"
 ```
 
 ```cmake
-find_package(qstep CONFIG REQUIRED)
+find_package(qstep 0.1 CONFIG REQUIRED)
 target_link_libraries(my_target PRIVATE qstep::qstep)
 ```
 
 Pass the chosen prefix in `CMAKE_PREFIX_PATH` if necessary. Installation
 defaults to enabled only when qstep is the top-level project. It installs
 headers, the license and a relocatable CMake package; it introduces no
-GoogleTest or compiler flag usage requirements. A version file will be
-added when an initial release version is established.
+GoogleTest or compiler flag usage requirements. The package version uses
+same-minor compatibility for pre-1.0 releases.
 
 ```sh
 mise run check:consumer  # lightweight add_subdirectory check
