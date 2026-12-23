@@ -4,7 +4,7 @@ A small C++23 library for safe and predictable scalar quantization in embedded s
 
 ## Development status
 
-Q-format, scaled, and range quantizers are implemented. Dynamic quantization is planned.
+Q-format, scaled, range, and dynamic quantizers are implemented.
 
 ## Q-format example
 
@@ -50,6 +50,25 @@ real type, so a small high-valued code range can work even with `float`.
 The same precision/finite guards, checked conversion and separately rounded
 multiply/add contract apply. Representative grids round-trip in tests; exact
 reconstruction or perfect round-trips for all accepted grids are not promised.
+
+## Dynamic quantization
+
+Use the default `qstep::quantizer<Rep, Real>` (`Real = float`) when the
+quantization method is selected at runtime. It holds a validated specific
+quantizer by value and accepts implicit conversion and assignment from
+any of the three specific methods with the same code and real types.
+
+```cpp
+auto adc = qstep::make_range<std::uint16_t>(0.0f, 3.3f, {0, 4095});
+if (adc) {
+  qstep::quantizer<std::uint16_t> generic = *adc;
+  const auto code = generic.quantize(1.65f);
+  // Check the expected result before use.
+}
+```
+
+The operations and numerical contracts are identical to the specific
+quantizer. No heap, RTTI, exceptions, or invalid default state are needed.
 
 ## Build and test
 
