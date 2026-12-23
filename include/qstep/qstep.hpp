@@ -549,7 +549,8 @@ class quantizer<Rep, Real, method::dynamic> {
     requires detail::real_input<std::remove_cvref_t<X>, Real>
   [[nodiscard]] constexpr std::expected<Rep, error> quantize(
       X x) const noexcept {
-    return std::visit([x](const auto& rule) { return rule.quantize(x); }, rule_);
+    return std::visit([x](const auto& rule) { return rule.quantize(x); },
+                      rule_);
   }
 
   template <class X>
@@ -563,12 +564,13 @@ class quantizer<Rep, Real, method::dynamic> {
   template <detail::integer_input I>
   [[nodiscard]] constexpr std::expected<Real, error> dequantize(
       I code) const noexcept {
-    return std::visit([code](const auto& rule) { return rule.dequantize(code); },
-                      rule_);
+    return std::visit(
+        [code](const auto& rule) { return rule.dequantize(code); }, rule_);
   }
 
   [[nodiscard]] constexpr Real resolution() const noexcept {
-    return std::visit([](const auto& rule) { return rule.resolution(); }, rule_);
+    return std::visit([](const auto& rule) { return rule.resolution(); },
+                      rule_);
   }
   [[nodiscard]] constexpr Real value_min() const noexcept {
     return std::visit([](const auto& rule) { return rule.value_min(); }, rule_);

@@ -22,11 +22,11 @@ static_assert(std::is_nothrow_assignable_v<Dynamic&, Scaled>);
 static_assert(std::is_nothrow_assignable_v<Dynamic&, Range>);
 static_assert(!std::is_constructible_v<Q, Dynamic>);
 static_assert(!std::is_constructible_v<Scaled, Q>);
-static_assert(!std::is_constructible_v<
-              Dynamic, qstep::quantizer<std::uint16_t>>);
-static_assert(!std::is_constructible_v<
-              Dynamic, qstep::quantizer<std::int16_t, double,
-                                        qstep::method::range>>);
+static_assert(
+    !std::is_constructible_v<Dynamic, qstep::quantizer<std::uint16_t>>);
+static_assert(
+    !std::is_constructible_v<
+        Dynamic, qstep::quantizer<std::int16_t, double, qstep::method::range>>);
 
 template <class T, class X>
 concept CanEncode = requires(T rule, X x) {
@@ -82,9 +82,9 @@ void compare(const Rule& specific, const Dynamic& dynamic) {
     EXPECT_EQ(specific.quantize_saturated(value),
               dynamic.quantize_saturated(value));
   }
-  EXPECT_EQ(dynamic.dequantize(std::numeric_limits<std::uint64_t>::max())
-                .error(),
-            qstep::error::invalid_code);
+  EXPECT_EQ(
+      dynamic.dequantize(std::numeric_limits<std::uint64_t>::max()).error(),
+      qstep::error::invalid_code);
 }
 
 TEST(DynamicQuantizer, PreservesRulesAcrossConstructionAndAssignment) {
