@@ -51,8 +51,9 @@ Prefer a specific quantizer when the method is known at compile time.
 To measure code size for a microcontroller, compile only `probe.cpp` with
 your actual cross compiler, CPU/FPU flags and `-Os` or `-O2` and inspect its
 object/map; the timing program is host-only. No ARM toolchain or hardware
-was measured in the initial host experiment. A separately linked target-specific probe and hardware
-cycle counter are needed before claiming STM32 flash or execution costs.
+was measured in the initial host experiment. The link-only probe below
+includes compiler runtime helpers; measuring actual STM32 flash and
+execution costs still requires a real firmware and target hardware.
 
 ## Cortex-M cross-compilation
 
@@ -74,6 +75,17 @@ data and bss bytes. Unresolved helper symbols are printed; libgcc soft-float
 helpers can add code at link time. The object sections do not include those
 helpers or the final firmware's other code, and are not linked flash usage
 or hardware latency. No device execution is performed.
+
+The same task also prints `QSTEP_ARM_LINK` rows for a minimal caller and
+conversion wrappers linked with `-nostdlib`, explicitly selected newlib and libgcc, and section
+garbage collection. This verifies that the checked operations can link without
+libstdc++, allocation, exception or RTTI runtime helpers. The dynamic caller
+may require `memcpy` for copying its variant; the compiler may introduce
+this dependency even without an explicit library call. The linked figures
+include the caller and selected C/compiler runtime helpers; other ELF sections such as
+unwind metadata are not included. The entry symbol is not an MCU reset
+handler, so the ELF is not bootable firmware. No device execution or final
+firmware size is claimed.
 
 
 ### Initial ARM measurement

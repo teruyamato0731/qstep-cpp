@@ -130,7 +130,7 @@ mise run check:package  # source, FetchContent, installed and relocated package
 
 ## Performance probe
 
-Run `mise run bench:speed` for the host probe or `mise run bench:size` for the ARM cross-compile probe (ARM toolchain required). See [benchmarks](benchmarks/README.md) for a reproducible, standalone host
+Run `mise run bench:speed` for the host probe or `mise run bench:size` for the ARM cross-compile and link-only probe (ARM toolchain required). See [benchmarks](benchmarks/README.md) for a reproducible, standalone host
 code-size and timing comparison, including the runtime variant. The probe is
 not a library dependency and does not claim embedded target performance.
 
