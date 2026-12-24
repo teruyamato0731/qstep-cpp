@@ -30,8 +30,16 @@ if (rule) {
 }
 ```
 
-This specifies the relation `value = code * scale + offset`. Choose
-this method when a device or protocol defines the scale and bias.
+The arguments are `make_scaled<Rep>(scale, offset = 0, codes = {})`:
+
+- `scale`: real units per integer code (0.125 here).
+- `offset`: real value represented by code zero (-1.0 here); defaults to zero.
+- `codes`: optional inclusive integer interval (defaults to the full range of `Rep`).
+
+In this example, code 0 represents -1.0, code 1 represents -0.875,
+and code 20 represents 1.5. The relation is `value = code * scale + offset`.
+Choose this method when a device or protocol defines the scale and bias.
+The scale must be positive; the offset can have either sign.
 
 ### Range
 
@@ -41,6 +49,10 @@ if (adc) {
   const auto voltage = adc->dequantize(2048);
 }
 ```
+
+The arguments are `make_range<Rep>(low, high, codes = {})`: the real lower
+and upper endpoints, followed by the optional inclusive integer interval.
+Here code 0 maps to 0.0 V and code 4095 maps to 3.3 V.
 
 This maps an ideal 12-bit ADC code interval onto the specified real
 endpoints. The physical device's calibration and transfer function are

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/teruyamato0731/qstep-cpp/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/teruyamato0731/qstep-cpp/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-brightgreen" alt="MIT License"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/C%2B%2B-23-blue?logo=cplusplus&amp;logoColor=white" alt="C++23"></a>
 </p>
 
