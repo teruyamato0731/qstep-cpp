@@ -36,8 +36,11 @@ class quantizer;
 ```
 
 `code_range<Rep>` specifies inclusive integer endpoints; the default is
-the full range of `Rep`. A quantizer is a validated, copyable and movable
-value type with no default constructor. Create a concrete quantizer with
+the full range of `Rep`. This argument describes the valid integer interval,
+not the number of levels. For example, `code_range<std::uint16_t>{.min = 0,
+.max = 4095}` represents the 4096 valid codes in a 12-bit protocol. A
+quantizer is a validated, copyable and movable value type with no default
+constructor. Create a concrete quantizer with
 one of the factories. The default method is the dynamic specialization.
 
 ## Supported input types
@@ -87,7 +90,12 @@ template <class Rep, class Real = void, class Low, class High>
 | `make_scaled` | Finite positive scale (real units per code), finite offset (real value at code zero; default zero) |
 | `make_range` | Increasing finite real endpoints `low`, `high` |
 
-The code endpoints must be strictly increasing. Every factory validates
+The optional `codes` argument to **every** factory is a `code_range<Rep>`.
+For example, `make_scaled<std::uint16_t>(0.125f, -1.0f, {0, 4095})`
+restricts the integer interval to 0–4095, with real endpoints −1 and
+510.875. The default is the entire range of `Rep`. The code endpoints
+must be strictly increasing. See [usage](usage.md#restrict-the-integer-code-range)
+for how this affects each method. Every factory validates
 the configured grid and returns an error if it cannot support it.
 For scaled and range, the default template argument `Real = void`
 requests deduction from the floating-point arguments, which must have

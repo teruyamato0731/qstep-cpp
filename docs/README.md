@@ -6,7 +6,7 @@
 - [Usage](usage.md): choose a quantization method and handle conversion failures.
 - [API reference](api.md): supported types, factories, operations, and errors.
 - [Numerical contract](numerical-contract.md): exact bounds, rounding, and floating-point behavior.
-- [Examples](../examples/README.md): complete host-run programs for ADC and sensor conversion.
+- [Examples](../examples/README.md): standalone programs for each quantizer, runtime selection, saturation, precision and device conversions.
 
 ## Developing qstep
 

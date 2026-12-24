@@ -1,4 +1,4 @@
-foreach(example IN ITEMS adc sensor)
+foreach(example IN ITEMS q_format scaled adc sensor dynamic saturation precision)
   add_executable(qstep_${example} ${example}.cpp)
   target_link_libraries(qstep_${example} PRIVATE qstep::qstep)
   target_compile_options(qstep_${example} PRIVATE

@@ -35,16 +35,16 @@ configured range before narrowing.
 The integer quantization rule is nearest integer with ties away from zero:
 
 $$
-R(z)=\operatorname{sgn}(z)
+R(z)=\mathrm{sgn}(z)
      \left\lfloor |z|+\frac12\right\rfloor.
 $$
 
 For example, $R(-1.5)=-2$ and $R(1.5)=2$. This is distinct from the
 round-to-nearest-even mode used for floating-point arithmetic.
 
-In the formulas below, $\operatorname{fl}(\cdot)$ denotes rounding
+In the formulas below, $\mathrm{fl}(\cdot)$ denotes rounding
 an operation to the quantizer's real type. The formulas with
-$\operatorname{fl}$ describe the operation order; they do not mean
+$\mathrm{fl}$ describe the operation order; they do not mean
 that evaluation is performed with arbitrary precision. In particular,
 the nominal grid is not necessarily exactly representable.
 
@@ -87,9 +87,9 @@ $D(0)=-1$, $D(20)=1.5$. Actual interior conversion uses
 
 $$
 \begin{aligned}
-D(q)&=\operatorname{fl}\bigl(\operatorname{fl}(q\,s)+b\bigr),\\
-z&=\operatorname{fl}\left(\frac{\operatorname{fl}(x-b)}{s}\right),\\
-Q(x)&=\operatorname{clamp}(R(z),l,h).
+D(q)&=\mathrm{fl}\bigl(\mathrm{fl}(q\,s)+b\bigr),\\
+z&=\mathrm{fl}\left(\frac{\mathrm{fl}(x-b)}{s}\right),\\
+Q(x)&=\mathrm{clamp}(R(z),l,h).
 \end{aligned}
 $$
 
@@ -132,14 +132,14 @@ resolution $3.3/4095$ V/code.
 The endpoints are returned exactly as supplied, including signed zero.
 For the interior, the implementation computes the integer span and
 code differences before conversion to the real type. With rounded
-width $w=\operatorname{fl}(b-a)$,
+width $w=\mathrm{fl}(b-a)$,
 
 $$
 \begin{aligned}
-t&=\operatorname{fl}\left(\frac{q-l}{n}\right),\\
-D(q)&=\operatorname{fl}\bigl(\operatorname{fl}(t\,w)+a\bigr),\\
-z&=\operatorname{fl}\left(
-    \operatorname{fl}\left(\frac{\operatorname{fl}(x-a)}{w}\right)n
+t&=\mathrm{fl}\left(\frac{q-l}{n}\right),\\
+D(q)&=\mathrm{fl}\bigl(\mathrm{fl}(t\,w)+a\bigr),\\
+z&=\mathrm{fl}\left(
+    \mathrm{fl}\left(\frac{\mathrm{fl}(x-a)}{w}\right)n
     \right).
 \end{aligned}
 $$
@@ -158,7 +158,7 @@ $$
 \begin{aligned}
 n&\leq 2^{p-1},\\
 |a|,|b|&\leq M/4,\\
-s&=\operatorname{fl}(w/n),\\
+s&=\mathrm{fl}(w/n),\\
 s&\geq\max(4\eta,4\epsilon\max(|a|,|b|,w)).
 \end{aligned}
 $$

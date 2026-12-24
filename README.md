@@ -61,12 +61,15 @@ int main() {
 
 ## Quantization methods
 
-| Method | Choose when |
-| --- | --- |
-| `make_q` | The resolution is a power of two. |
-| `make_scaled` | The scale and offset are specified directly. |
-| `make_range` | The real and integer endpoints are known, e.g. an ADC. |
-| `quantizer<Rep, Real>` | The method must be selected at runtime. |
+| Method | Choose when | Example |
+| --- | --- | --- |
+| `make_q` | The resolution is a power of two. | [Q-format](examples/q_format.cpp) |
+| `make_scaled` | The scale and offset are specified directly. | [12-bit protocol](examples/scaled.cpp) |
+| `make_range` | The real and integer endpoints are known, e.g. an ADC. | [ADC](examples/adc.cpp) |
+| `quantizer<Rep, Real>` | The method must be selected at runtime. | [Dynamic selection](examples/dynamic.cpp) |
+
+The optional [`code_range<Rep>`](docs/usage.md#restrict-the-integer-code-range)
+argument restricts the valid integer interval of any concrete quantizer.
 
 ## Documentation
 
@@ -74,7 +77,7 @@ int main() {
 - [Usage](docs/usage.md): choosing a quantizer, encoding, decoding, and clipping.
 - [API reference](docs/api.md): factories, operations, accessors, and errors.
 - [Numerical contract](docs/numerical-contract.md): rounding, precision, and floating-point restrictions.
-- [Examples](examples/README.md): runnable ADC and sensor examples.
+- [Examples](examples/README.md): complete runnable programs for every method and error handling.
 - [All documentation](docs/README.md): includes development and performance probes.
 
 ## License
