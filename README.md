@@ -1,6 +1,20 @@
-# qstep-cpp
+<h1 align="center">qstep-cpp</h1>
 
-A small C++23 library for safe and predictable scalar quantization in embedded systems and robotics (under development).
+<p align="center">
+  A small C++23 library for safe and predictable scalar quantization in embedded systems and robotics.
+</p>
+
+<p align="center">
+  <a href="https://github.com/teruyamato0731/qstep-cpp/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/teruyamato0731/qstep-cpp/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/C%2B%2B-23-blue?logo=cplusplus&amp;logoColor=white" alt="C++23"></a>
+</p>
+
+<p align="center">
+  <a href="docs/README.md">Documentation</a> |
+  <a href="examples/">Examples</a> |
+  <a href="benchmarks/README.md">Benchmarks</a>
+</p>
 
 ## Features
 
