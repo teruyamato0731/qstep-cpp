@@ -70,6 +70,42 @@ if (adc) {
 The operations and numerical contracts are identical to the specific
 quantizer. No heap, RTTI, exceptions, or invalid default state are needed.
 
+## Common API and error handling
+
+All quantizer types offer the same operations and accessors:
+
+| Operation | Result |
+| --- | --- |
+| `quantize(x)` | Checked integer code; rejects values outside the decoded endpoint interval |
+| `quantize_saturated(x)` | Checked integer code; clamps finite out-of-range inputs to an endpoint |
+| `dequantize(code)` | Checked real value; rejects invalid codes before narrowing |
+| `resolution()` | Nominal real units per code |
+| `value_min()`, `value_max()` | Decoded endpoint values |
+| `code_min()`, `code_max()` | Allowed integer endpoints |
+
+The three factories and conversion operations return `std::expected`.
+Use `if (result)` before dereferencing or inspect `result.error()` on
+failure. Floating-point conversions are intentionally constrained: a float
+rule accepts float inputs (e.g. `1.5f`), while a double rule accepts float
+or double. There is no implicit narrowing from double to float or
+conversion from an integer input for encoding. Decoding accepts integral
+code inputs up to 64 bits (excluding bool and character types other than
+signed/unsigned char) and checks the representation and configured range.
+
+| Error | Meaning |
+| --- | --- |
+| `invalid_parameters` | Factory input is invalid (e.g. negative fractional bits, nonpositive scale or invalid real endpoints) |
+| `invalid_code_range` | Code endpoints are not strictly increasing |
+| `unsupported_grid` | Grid does not meet precision, exponent or spacing constraints |
+| `non_finite` | Encoding input is NaN or infinity, including saturation |
+| `out_of_range` | Strict encoding input is outside the decoded endpoints |
+| `invalid_code` | Decoding input cannot be represented or is outside the allowed codes |
+| `numeric_failure` | An intermediate calculation fails the numerical checks |
+
+Use strict encoding to detect sensor values outside the expected range;
+use saturation only when clipping is the desired application policy.
+Choose a specific quantizer whenever the method is known statically.
+
 ## Runnable examples
 
 See [embedded quantization examples](examples/) for a 12-bit ADC voltage

@@ -114,3 +114,25 @@ were observed in this comparison. This is compile-only verification,
 not a linked firmware-size measurement or runtime hardware test. Dynamic
 supports all three methods and has the expected code-size cost; choose a
 specific method when known at compile time.
+
+### Linked ARM measurement
+
+[CI run 51466426990](https://github.com/teruyamato0731/qstep-cpp/actions/runs/51466426990),
+ARM GCC 14.2.1. All 16 target/optimization/method combinations linked with
+newlib and libgcc; no unresolved, allocation, exception or RTTI helper
+symbols were detected. Linked `.text*` totals (bytes, including the minimal
+caller and selected compiler/C runtime helpers):
+
+| CPU/optimization | Q-format | Scaled | Range | Dynamic |
+| --- | ---: | ---: | ---: | ---: |
+| Cortex-M0+ / `-Os` | 4276 | 4852 | 4856 | 5788 |
+| Cortex-M0+ / `-O2` | 4548 | 5136 | 5132 | 6508 |
+| Cortex-M4F / `-Os` | 540 | 568 | 548 | 1232 |
+| Cortex-M4F / `-O2` | 812 | 832 | 788 | 1904 |
+
+The linked `.rodata*` totals were 24/148/152/200 bytes on M0+ and
+24/24/28/76 bytes on M4F (Q/scaled/range/dynamic respectively), at both
+optimization levels. No separate `.data*` or `.bss*` bytes were reported.
+The software floating-point helpers account for much of the larger M0+
+probe. Existing firmware may already link some of these helpers, so these
+numbers are not the incremental flash cost in a particular application.
