@@ -37,28 +37,42 @@ supported compiler versions.
 Host tests use libstdc++. The floating-point environment must use
 round-to-nearest-even and gradual underflow. Fast-math and flush-to-zero
 are outside the [numerical contract](numerical-contract.md). libc++, MSVC,
-macOS, other architectures, and the minimum CMake version have not been
-independently verified.
+macOS and other architectures have not been independently verified.
+Source and installation consumer checks have also passed with CMake 3.21.4.
 
 ## FetchContent
 
-Use a pinned Git revision. No release tag has been published yet;
-the example below uses an existing main-branch revision.
+### Git repository
+
+Pin the desired release tag and consult that release's documentation.
 
 ```cmake
 include(FetchContent)
 FetchContent_Declare(
     qstep
     GIT_REPOSITORY https://github.com/teruyamato0731/qstep-cpp.git
-    GIT_TAG 9fef50077c436878e4145f23fe74b6be4423b5ab
+    GIT_TAG v0.1.0
 )
 FetchContent_MakeAvailable(qstep)
 target_link_libraries(your_target PRIVATE qstep::qstep)
 ```
 
-When release tags become available, pin the desired release instead
-and consult that revision's documentation. For local/offline sources,
-use the next method.
+### Release archive
+
+Use the archive-based FetchContent example in the chosen
+[GitHub Release](https://github.com/teruyamato0731/qstep-cpp/releases).
+The release notes give the exact archive URL and SHA-256 checksum.
+Use the explicitly uploaded `qstep-cpp-<version>.tar.gz`, not GitHub's
+automatically generated source archives. For example, after downloading the
+archive and `SHA256SUMS` from the release, verify and extract them:
+
+```sh
+sha256sum -c SHA256SUMS
+tar -xzf qstep-cpp-0.1.0.tar.gz
+```
+
+Use the extracted directory with `add_subdirectory`, install it with
+CMake, or include the headers directly.
 
 ## add_subdirectory
 
@@ -97,8 +111,7 @@ cmake -S . -B build -DCMAKE_PREFIX_PATH="$HOME/.local"
 cmake --build build --parallel
 ```
 
-The project's CMake package version is currently 0.1.0; it is not a
-published release. The package uses same-minor version compatibility,
+The CMake package uses same-minor version compatibility,
 so a 0.1 package does not satisfy a 0.2 request. Package compatibility
 does not establish the application's quantization-grid compatibility.
 
@@ -115,7 +128,7 @@ See [development](development.md) for build, test and package verification.
 
 ## Direct headers
 
-Add the repository's `include/` directory to your compiler include path
+Add the repository or extracted archive's `include/` directory to your compiler include path
 (e.g. `-I/path/to/qstep-cpp/include`), select C++23 or newer, and include
 `<qstep/qstep.hpp>`. No generated files, separately compiled qstep library,
 or development dependencies are required.

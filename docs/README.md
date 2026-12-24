@@ -11,6 +11,7 @@
 ## Developing qstep
 
 - [Development](development.md): build, tests, formatting, and consumer checks.
+- [Release guide](release.md): prepare, publish and verify tagged archives.
 - [Performance probes](../benchmarks/README.md): reproducible host and ARM measurements.
 
 Return to the [project README](../README.md).

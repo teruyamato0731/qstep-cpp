@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/teruyamato0731/qstep-cpp/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/teruyamato0731/qstep-cpp/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/teruyamato0731/qstep-cpp/releases/latest"><img src="https://img.shields.io/github/v/release/teruyamato0731/qstep-cpp" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/teruyamato0731/qstep-cpp" alt="MIT License"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/C%2B%2B-23-blue?logo=cplusplus&amp;logoColor=white" alt="C++23"></a>
 </p>
@@ -13,7 +14,8 @@
 <p align="center">
   <a href="docs/README.md">Documentation</a> |
   <a href="examples/">Examples</a> |
-  <a href="benchmarks/README.md">Benchmarks</a>
+  <a href="benchmarks/README.md">Benchmarks</a> |
+  <a href="https://github.com/teruyamato0731/qstep-cpp/releases">Releases</a>
 </p>
 
 ## Features
@@ -33,12 +35,19 @@ and the [numerical contract](docs/numerical-contract.md) for details.
 ## CMake
 
 ```cmake
-add_subdirectory(path/to/qstep-cpp)
+include(FetchContent)
+FetchContent_Declare(
+    qstep
+    GIT_REPOSITORY https://github.com/teruyamato0731/qstep-cpp.git
+    GIT_TAG v0.1.0
+)
+FetchContent_MakeAvailable(qstep)
 target_link_libraries(my_target PRIVATE qstep::qstep)
 ```
 
-Alternatively, use FetchContent or an installed CMake package; see
-[installation](docs/installation.md). GoogleTest is needed only for the
+See [installation](docs/installation.md) for release archives,
+add_subdirectory, and installed CMake packages. Consult the selected release's
+documentation when using a pinned tag. GoogleTest is needed only for the
 repository's unit tests.
 
 ## Quick Start
