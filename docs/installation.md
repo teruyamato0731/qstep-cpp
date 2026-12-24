@@ -43,8 +43,7 @@ independently verified.
 ## FetchContent
 
 Use a pinned Git revision. No release tag has been published yet;
-the example below uses an existing main-branch revision. Access to the
-repository is required while it is private.
+the example below uses an existing main-branch revision.
 
 ```cmake
 include(FetchContent)
