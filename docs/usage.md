@@ -4,11 +4,32 @@
 
 ## Contents
 
+- [Why use a checked quantizer?](#why-use-a-checked-quantizer)
 - [Choose a quantizer](#choose-a-quantizer)
 - [Restrict the integer code range](#restrict-the-integer-code-range)
 - [Encoding and decoding safely](#encoding-and-decoding-safely)
 - [Real types and precision](#real-types-and-precision)
 - [Complete examples](#complete-examples)
+
+## Why use a checked quantizer?
+
+A conversion such as `static_cast<std::int16_t>(value / scale)` truncates
+toward zero and has undefined behavior if the truncated value is not
+representable in the destination integer type
+([C++ floating-integral conversions](https://eel.is/c++draft/conv.fpint)).
+Rounding first does not remove the need to check finite values and bounds.
+A protocol may also permit fewer integer codes than the storage type:
+for example, a 12-bit code uses 0–4095 even when stored in
+`std::uint16_t`.
+
+Qstep defines and validates the grid and valid code range once, then
+provides checked conversions with a documented nearest-integer rule
+(ties away from zero). Strict quantization rejects out-of-range values;
+saturating quantization explicitly clamps finite inputs, and both reject
+NaN and infinity. The [numerical contract](numerical-contract.md)
+describes the floating-point assumptions and precision limits. This
+separates real-unit conversion from serialization; qstep does not
+choose a byte order or transport format.
 
 ## Choose a quantizer
 
